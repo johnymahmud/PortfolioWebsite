@@ -28,7 +28,7 @@
 | `/passion-works` | Public Page | Photography, Literature & Performing Arts | ✅ 200 OK |
 | `/professional-works`| Public Page | Commercial Campaigns & Press Ads | ✅ 200 OK |
 | `/journal` | Public Page | Art Essays, Folk Art Studies & Creative Blog | ✅ 200 OK |
-| `/admin` | Admin Studio | Full Project & Journal CRUD, Comments Moderation & Realtime Alerts | ✅ 200 OK |
+| `/admin` | Admin Studio | Auth-protected Studio (Login, Magic Link, Password Update, CRUD, Moderation & Alerts) | ✅ 200 OK |
 
 ### 2. Backend REST API Layer (`/api/v1/...`)
 | Endpoint | Supported Methods | Purpose | Verified Status |
@@ -56,7 +56,8 @@
   5. `public.comments` — Guest comments with moderation (`pending`/`approved`/`rejected`)
   6. `public.share_logs` — Social share tracking
   7. `public.admin_notifications` — Realtime notification hub
-- **Storage Bucket:** Supabase Storage (`portfolio-assets`) — Public CDN URL access enabled
+- **Storage Bucket:** Supabase Storage (`portfolio-assets`) — Public CDN reads, Admin-only writes; client-side WebP optimization (max 5 MB) + Quill inline uploader + orphan cleanup on delete
+- **Security & Auth:** Supabase Auth (`johnymahmud@gmail.com` via `public.profiles.is_admin`) + Strict RLS (`scripts/supabase-security-rls.sql`) + Bearer JWT verification (`requireAdmin`) on admin APIs
 - **Realtime Channel:** Supabase Realtime WebSocket enabled on `admin_notifications`
 - **Environment Configuration:** Configured via `.env.local` with `.env.example` template tracked in Git.
 
@@ -64,7 +65,9 @@
 
 ## 🎯 Current Phase Summary
 
-The project has achieved **Architecture v3**:
+The project has achieved **Architecture v3 + Security & Media Hardening**:
 1. **Public Site Isolation:** Casual visitors experience an international-grade, distraction-free artist portfolio with zero visible admin links.
-2. **Visitor Engagement Engine:** Integrated 1-click Hearts/Likes, Honeypot-protected Guest Comments, and Social Share toolbars into both `ProjectViewerModal` and `JournalReaderModal`.
-3. **Admin Studio Upgrades:** Mounted `AdminNotificationBell` with live WebSocket unread badge counter, and added dedicated **Comments Moderation** studio in `/admin`.
+2. **Auth & Strict RLS Protection:** `/admin` and all write/moderation/analytics API endpoints require verified Supabase Admin sessions (`profiles.is_admin = true`).
+3. **Media Optimization & Fast Queries:** Eliminated Base64 bloat via browser WebP optimization, custom Quill Storage uploader (`journal-inline/`), orphan asset cleanup, and journal list column projection with pagination.
+4. **Visitor Engagement Engine:** Integrated 1-click Hearts/Likes, Honeypot-protected Guest Comments, and Social Share toolbars into both `ProjectViewerModal` and `JournalReaderModal`.
+5. **Admin Studio Upgrades:** Mounted `AdminNotificationBell` with live WebSocket unread badge counter, and added dedicated **Comments Moderation** studio in `/admin`.

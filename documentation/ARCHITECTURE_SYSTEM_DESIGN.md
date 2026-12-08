@@ -86,15 +86,16 @@ PortfolioWebsite/
  │   ├── layout/                          <-- Navigation, Header, MobileHeader
  │   └── portfolio/                       <-- Territory Gallery, Filters, ProjectViewerModal
  ├── lib/                                 <-- Core Library & Services
- │   ├── api-helpers.js                   <-- Uniform JSON Response & Privacy-Safe IP Hasher
- │   └── supabase/                        <-- Client Singleton & Service Methods
+ │   ├── api-helpers.js                   <-- Uniform JSON Response, requireAdmin & IP Hasher
+ │   └── supabase/                        <-- Client, Storage Optimizer & Schema-Safe Services
  ├── styles/                              <-- Modular CSS System
  │   ├── base.css, layout.css             <-- Design tokens, grid, reset
  │   ├── engagement.css                   <-- Reactions, comments, share buttons styling
  │   └── admin/admin.css                  <-- Admin studio, KPI stats & analytics styles
  ├── scripts/                             <-- Database SQL Migration Scripts
  │   ├── supabase-journal-setup.sql       <-- Projects & journals tables setup
- │   └── supabase-engagement-setup.sql    <-- Reactions, comments, share_logs, notifications
+ │   ├── supabase-engagement-setup.sql    <-- Reactions, comments, share_logs, notifications
+ │   └── supabase-security-rls.sql        <-- Strict RLS, profiles.is_admin & Storage policies
  └── documentation/                       <-- Memory Brain Kit Suite
 ```
 

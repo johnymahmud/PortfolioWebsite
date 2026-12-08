@@ -4,30 +4,53 @@ import { useState, useEffect } from 'react';
 import ReactionButton from '@/components/engagement/ReactionButton';
 import ShareToolbar from '@/components/engagement/ShareToolbar';
 import CommentSection from '@/components/engagement/CommentSection';
+import { fetchJournalBySlug } from '@/lib/supabase/journals';
 
 export default function JournalReaderModal({ post, onClose }) {
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [fullPost, setFullPost] = useState(post);
+  const [loadingContent, setLoadingContent] = useState(false);
 
   useEffect(() => {
-    if (post) {
-      document.body.classList.add('journal-reader-open');
-    } else {
+    setFullPost(post);
+    if (!post) {
       document.body.classList.remove('journal-reader-open');
+      return;
     }
+
+    document.body.classList.add('journal-reader-open');
+    let active = true;
+
+    if (post.content === undefined && (post.slug || post.id)) {
+      setLoadingContent(true);
+      fetchJournalBySlug(post.slug || post.id)
+        .then((data) => {
+          if (active && data) setFullPost(data);
+        })
+        .catch((err) => console.warn('Failed to fetch full journal content:', err))
+        .finally(() => {
+          if (active) setLoadingContent(false);
+        });
+    }
+
     return () => {
+      active = false;
       document.body.classList.remove('journal-reader-open');
     };
   }, [post]);
 
   if (!post) return null;
 
+  const activePost = fullPost || post;
+  const coverImage = activePost.cover_image_url || activePost.cover_image || activePost.image_url;
+
   // Calculate estimated reading time
-  const textContent = post.content ? post.content.replace(/<[^>]+>/g, '') : post.excerpt || '';
+  const textContent = activePost.content ? activePost.content.replace(/<[^>]+>/g, '') : activePost.excerpt || '';
   const wordCount = textContent.trim().split(/\s+/).length;
   const readTime = Math.max(1, Math.ceil(wordCount / 180));
 
-  const formattedDate = new Date(post.published_at || post.created_at || Date.now()).toLocaleDateString('en-US', {
+  const formattedDate = new Date(activePost.published_at || activePost.created_at || Date.now()).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -65,7 +88,7 @@ export default function JournalReaderModal({ post, onClose }) {
         {/* Top Header Bar */}
         <header className="journal-reader-header">
           <div className="journal-reader-header-meta">
-            <span className="journal-reader-tag">{(post.category || 'Essay').toUpperCase()}</span>
+            <span className="journal-reader-tag">{(activePost.category || 'Essay').toUpperCase()}</span>
             <span className="journal-reader-dot">•</span>
             <span className="journal-reader-date">{formattedDate}</span>
             <span className="journal-reader-dot">•</span>
@@ -73,7 +96,7 @@ export default function JournalReaderModal({ post, onClose }) {
           </div>
 
           <div className="journal-reader-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <ReactionButton targetType="journal" targetId={post.id} targetTitle={post.title} />
+            <ReactionButton targetType="journal" targetId={activePost.id} targetTitle={activePost.title} />
             <button
               type="button"
               className="journal-reader-action-btn"
@@ -96,7 +119,7 @@ export default function JournalReaderModal({ post, onClose }) {
         {/* Main Article Body */}
         <article className="journal-reader-article">
           <header className="journal-reader-article-header">
-            <h1 className="journal-reader-title">{post.title}</h1>
+            <h1 className="journal-reader-title">{activePost.title}</h1>
 
             <div className="journal-reader-author">
               <div className="author-avatar">SM</div>
@@ -107,34 +130,38 @@ export default function JournalReaderModal({ post, onClose }) {
             </div>
           </header>
 
-          {post.cover_image_url && (
+          {coverImage && (
             <figure className="journal-reader-hero-media">
-              <img src={post.cover_image_url} alt={post.title} />
+              <img src={coverImage} alt={activePost.title} />
             </figure>
           )}
 
-          {post.excerpt && (
+          {activePost.excerpt && (
             <div className="journal-reader-lead">
-              <p>{post.excerpt}</p>
+              <p>{activePost.excerpt}</p>
             </div>
           )}
 
-          {post.content ? (
+          {loadingContent ? (
+            <div className="journal-reader-content">
+              <p style={{ color: 'var(--muted)' }}>Loading full article…</p>
+            </div>
+          ) : activePost.content ? (
             <div
               className="journal-reader-content"
-              dangerouslySetInnerHTML={{ __html: post.content }}
+              dangerouslySetInnerHTML={{ __html: activePost.content }}
             />
           ) : (
             <div className="journal-reader-content">
-              <p>{post.excerpt}</p>
+              <p>{activePost.excerpt}</p>
             </div>
           )}
 
           <div style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <ShareToolbar targetType="journal" targetId={post.id} targetTitle={post.title} />
+            <ShareToolbar targetType="journal" targetId={activePost.id} targetTitle={activePost.title} />
           </div>
 
-          <CommentSection targetType="journal" targetId={post.id} targetTitle={post.title} />
+          <CommentSection targetType="journal" targetId={activePost.id} targetTitle={activePost.title} />
 
           <footer className="journal-reader-footer">
             <div className="journal-reader-footer-inner">

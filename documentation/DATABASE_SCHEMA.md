@@ -17,13 +17,14 @@ Stores all portfolio work items across Fine Arts, ATL/BTL, Commercial, and Passi
 | `title` | `TEXT` | `NOT NULL` | Project Title |
 | `work_type` | `TEXT` | `NOT NULL` | Territory (e.g. Fine Arts, Professional Works) |
 | `category` | `TEXT` | `NOT NULL` | Specific Category (e.g. Campaign, Press Ad, Watercolor) |
-| `year` | `TEXT` | Optional | Creation Year (e.g. 2026) |
-| `client` | `TEXT` | Optional | Client or Organization Name |
-| `image_url` | `TEXT` | Optional | Cover / Main Image URL |
+| `slug` | `TEXT` | Optional / Unique | URL Slug |
+| `year` / `project_year` | `TEXT` | Optional | Creation Year (e.g. 2026) |
+| `client` / `client_name` | `TEXT` | Optional | Client or Organization Name |
+| `image_url` / `cover_image_url` | `TEXT` | Optional | Cover / Main Image URL |
 | `behance_url` | `TEXT` | Optional | External Behance Project Link |
 | `video_url` | `TEXT` | Optional | External Video / Vimeo / YouTube Link |
-| `description` | `TEXT` | Optional | Short Teaser / Summary |
-| `full_content` | `TEXT` | Optional | Full HTML / Rich Text Details |
+| `description` / `short_description` | `TEXT` | Optional | Short Teaser / Summary |
+| `full_content` / `full_description` | `TEXT` | Optional | Full HTML / Rich Text Details |
 | `sort_order` | `INT` | Default: `1` | Manual Display Order |
 | `is_featured` | `BOOLEAN` | Default: `true` | Show in Homepage Featured Section |
 | `is_published` | `BOOLEAN` | Default: `true` | Publish Status Flag |
@@ -125,11 +126,12 @@ Central event hub for all live notifications delivered to the Admin CMS.
 
 ## 📦 2. Storage Bucket Specification
 
-- **Bucket Name:** `portfolio-assets`
+- **Bucket Name:** `portfolio-assets` (`project-covers/`, `journal-covers/`, `journal-inline/`)
 - **Public Access:** `true` (Public URL generation enabled)
 - **Allowed Operations:** 
   - `SELECT`: Public access allowed.
-  - `INSERT / UPDATE / DELETE`: Restricted to authenticated admin sessions.
+  - `INSERT / UPDATE / DELETE`: Restricted to authenticated admin sessions (`public.is_admin()`).
+- **Upload Constraints:** Max 5 MB raster/GIF validation, client-side WebP optimization (no Base64 fallback), and automatic asset cleanup on record deletion.
 
 ---
 
@@ -143,10 +145,11 @@ Central event hub for all live notifications delivered to the Admin CMS.
 - `idx_comments_target_status` ON `comments(target_type, target_id, status)`
 - `idx_notifications_unread` ON `admin_notifications(is_read, created_at)`
 
-### RLS Policies:
-- **`projects` & `journal_posts`:** Public `SELECT` for published items. Authenticated Admin only for `INSERT`, `UPDATE`, `PATCH`, `DELETE`.
-- **`reactions`:** Public `INSERT` (rate-limited via API); Public `SELECT` aggregated counts; Admin full access.
-- **`comments`:** Public `INSERT` (sets `status='pending'`); Public `SELECT` only where `status='approved'`; Admin full read & update moderation rights.
-- **`share_logs`:** Public `INSERT` (logging pings); Admin only `SELECT`.
-- **`admin_notifications`:** Authenticated Admin only `SELECT`, `UPDATE` (`is_read`), `DELETE`.
+### RLS Policies (`scripts/supabase-security-rls.sql`):
+- **`profiles`:** Users can `SELECT` their own profile; `public.is_admin()` (`SECURITY DEFINER`) verifies `is_admin = true`.
+- **`projects` & `journal_posts`:** Public `SELECT` for published items only. Authenticated Admin only for `INSERT`, `UPDATE`, `PATCH`, `DELETE`.
+- **`reactions`:** Public `INSERT` (rate-limited via API) & `SELECT`; Admin `DELETE`.
+- **`comments`:** Public `INSERT` (`status='pending'`, no `.select()` on anon insert); Public `SELECT` only where `status='approved'`; Admin full read & moderation rights.
+- **`share_logs`:** Public `INSERT`; Admin only `SELECT`/`ALL`.
+- **`admin_notifications`:** Public/System `INSERT` restricted to `type IN ('comment', 'reaction', 'share')`; Authenticated Admin only `SELECT`, `UPDATE` (`is_read`), `DELETE`.
 

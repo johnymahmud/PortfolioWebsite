@@ -1,22 +1,24 @@
-import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
 
 /**
  * GET /api/v1/notifications
  */
 export async function GET(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit'), 10) || 20;
 
     // Fetch unread count
-    const { count: unreadCount } = await supabase
+    const { count: unreadCount } = await auth.supabase
       .from('admin_notifications')
       .select('*', { count: 'exact', head: true })
       .eq('is_read', false);
 
     // Fetch notifications list
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from('admin_notifications')
       .select('*')
       .order('created_at', { ascending: false })
@@ -38,11 +40,14 @@ export async function GET(request) {
  */
 export async function PATCH(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const { id, markAllAsRead } = body;
 
     if (markAllAsRead) {
-      const { error } = await supabase
+      const { error } = await auth.supabase
         .from('admin_notifications')
         .update({ is_read: true })
         .eq('is_read', false);
@@ -57,7 +62,7 @@ export async function PATCH(request) {
       return errorResponse('Notification id is required', 400);
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from('admin_notifications')
       .update({ is_read: true })
       .eq('id', id)
@@ -79,6 +84,9 @@ export async function PATCH(request) {
  */
 export async function DELETE(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -86,7 +94,7 @@ export async function DELETE(request) {
       return errorResponse('Notification id is required', 400);
     }
 
-    const { error } = await supabase
+    const { error } = await auth.supabase
       .from('admin_notifications')
       .delete()
       .eq('id', id);

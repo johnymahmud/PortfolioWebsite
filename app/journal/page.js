@@ -17,9 +17,13 @@ const CATEGORIES = [
   'Research',
 ];
 
+const PAGE_SIZE = 24;
+
 export default function JournalPage() {
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All Entries');
   const [selectedPost, setSelectedPost] = useState(null);
 
@@ -27,8 +31,14 @@ export default function JournalPage() {
     async function loadJournals() {
       setLoading(true);
       try {
-        const data = await fetchJournals({ status: 'published' });
+        const data = await fetchJournals({
+          status: 'published',
+          includeContent: false,
+          limit: PAGE_SIZE,
+          offset: 0,
+        });
         setJournals(data || []);
+        setHasMore((data || []).length === PAGE_SIZE);
       } catch (err) {
         console.error('Failed to load journals:', err);
       } finally {
@@ -37,6 +47,24 @@ export default function JournalPage() {
     }
     loadJournals();
   }, []);
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const more = await fetchJournals({
+        status: 'published',
+        includeContent: false,
+        limit: PAGE_SIZE,
+        offset: journals.length,
+      });
+      setJournals((prev) => [...prev, ...(more || [])]);
+      setHasMore((more || []).length === PAGE_SIZE);
+    } catch (err) {
+      console.error('Failed to load more journals:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const filteredJournals = activeCategory === 'All Entries'
     ? journals
@@ -144,6 +172,19 @@ export default function JournalPage() {
                   </article>
                 );
               })}
+            </div>
+          )}
+
+          {!loading && hasMore && (
+            <div style={{ textAlign: 'center', marginTop: '3rem' }}>
+              <button
+                type="button"
+                className="journal-filter-pill"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Loading…' : 'Load More Articles'}
+              </button>
             </div>
           )}
         </section>

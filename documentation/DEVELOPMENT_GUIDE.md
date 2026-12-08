@@ -55,6 +55,9 @@ When setting up a new Supabase project or verifying tables, run these scripts in
 2. **Engagement, Reactions & Notification Hub:**  
    Execute: [scripts/supabase-engagement-setup.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-engagement-setup.sql)  
    *(Creates `reactions`, `comments`, `share_logs`, `admin_notifications` and Realtime publications).*
+3. **Security Hardening & Strict RLS Policies:**  
+   Execute: [scripts/supabase-security-rls.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-security-rls.sql)  
+   *(Enforces `public.is_admin()`, strict table RLS, and admin-only Storage uploads in `portfolio-assets`).*
 
 ---
 

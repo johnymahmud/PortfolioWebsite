@@ -4,9 +4,13 @@ import { useState, useEffect } from 'react';
 import ProjectViewerModal from '@/components/portfolio/ProjectViewerModal';
 import { fetchProjects } from '@/lib/supabase/projects';
 
+const PAGE_SIZE = 24;
+
 export default function TerritoryGallery({ workType, defaultCategories = [], emptyText = 'Selected works will be published here soon.' }) {
   const [allProjects, setAllProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
   const [selectedProject, setSelectedProject] = useState(null);
 
@@ -14,8 +18,14 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
     async function loadData() {
       setLoading(true);
       try {
-        const data = await fetchProjects({ territory: workType, isPublishedOnly: true });
+        const data = await fetchProjects({
+          territory: workType,
+          isPublishedOnly: true,
+          limit: PAGE_SIZE,
+          offset: 0,
+        });
         setAllProjects(data || []);
+        setHasMore((data || []).length === PAGE_SIZE);
       } catch (err) {
         console.error(`Error loading ${workType} projects:`, err);
       } finally {
@@ -24,6 +34,24 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
     }
     loadData();
   }, [workType]);
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const more = await fetchProjects({
+        territory: workType,
+        isPublishedOnly: true,
+        limit: PAGE_SIZE,
+        offset: allProjects.length,
+      });
+      setAllProjects((prev) => [...prev, ...(more || [])]);
+      setHasMore((more || []).length === PAGE_SIZE);
+    } catch (err) {
+      console.error(`Error loading more ${workType} projects:`, err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Extract unique categories present in fetched data or defaultCategories
   const categoriesInProjects = Array.from(new Set(allProjects.map((p) => p.category).filter(Boolean)));
@@ -124,6 +152,19 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
                 </section>
               );
             })}
+          </div>
+        )}
+
+        {!loading && hasMore && (
+          <div style={{ textAlign: 'center', margin: '2rem 0 3rem' }}>
+            <button
+              type="button"
+              className="territory-filter-button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+            >
+              {loadingMore ? 'Loading…' : 'Load More Works'}
+            </button>
           </div>
         )}
 
