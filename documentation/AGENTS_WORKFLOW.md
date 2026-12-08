@@ -2,7 +2,7 @@
 
 **Target Agent:** Antigravity / Gemini / AI Pair Programmers  
 **Scope:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / `f:\Vibecoding\...`)  
-**Current Active Branch:** `feat/modular-cms-architecture-v3`  
+**Current Active Branch:** `main`  
 
 ---
 

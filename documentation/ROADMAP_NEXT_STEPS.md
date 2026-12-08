@@ -1,7 +1,7 @@
 # 🗺️ Project Roadmap & Next Steps
 
 **Project:** Shah Mahmud Portfolio Website  
-**Branch:** `home-nextJsSetup`  
+**Branch:** `main`  
 
 ---
 

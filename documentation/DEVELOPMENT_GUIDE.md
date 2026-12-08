@@ -1,7 +1,7 @@
 # 🛠️ Development & Environment Setup Guide
 
 **Project Directory:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / `f:\Vibecoding\...`)  
-**Current Active Branch:** `feat/modular-cms-architecture-v3`  
+**Current Active Branch:** `main`  
 
 ---
 

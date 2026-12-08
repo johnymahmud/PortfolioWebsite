@@ -3,7 +3,7 @@
 **Project Title:** Shah Mahmud Portfolio Website & Creative Platform  
 **Owner:** Shah Mahmud (Multidisciplinary Visual Artist, Art Director & Creative Strategist)  
 **Repository:** `PortfolioWebsite`  
-**Current Active Branch:** `feat/modular-cms-architecture-v3`  
+**Current Active Branch:** `main`  
 
 ---
 

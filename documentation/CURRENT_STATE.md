@@ -2,7 +2,7 @@
 
 **Project Name:** Shah Mahmud — Visual Artist & Art Director Portfolio  
 **Active Working Path:** `d:\Personal\PortfolioWebsite` (Cross-PC Workspace)  
-**Last Updated:** September 7, 2026  
+**Last Updated:** December 8, 2026  
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **Framework:** Next.js 16.2.12 (React 19.2.8) — Turbopack App Router
 - **Architecture:** Unified 3-Tier Model (Public Frontend, REST API Engine with PATCH, Protected Admin Studio)
-- **Active Git Branch:** `feat/modular-cms-architecture-v3`
+- **Active Git Branch:** `main`
 - **Dev Server:** Active on `http://localhost:3000` (Fast compilation, Turbopack verified)
 - **Public Nav Cleanliness:** 100% Clean — `CMS Admin` link removed from all public visitor navigation headers.
 
