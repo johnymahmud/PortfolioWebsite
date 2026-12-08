@@ -1,9 +1,10 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
+import { buildProjectPayload, executeWithSchemaFallback } from '@/lib/supabase/schema-utils';
 
 /**
  * GET /api/v1/projects
- * Query projects with filters
+ * Query projects with filters and pagination
  */
 export async function GET(request) {
   try {
@@ -11,14 +12,22 @@ export async function GET(request) {
     const territory = searchParams.get('territory');
     const featured = searchParams.get('featured');
     const publishedOnly = searchParams.get('publishedOnly') !== 'false';
-    const limit = parseInt(searchParams.get('limit'), 10) || 100;
+    const limit = Math.min(parseInt(searchParams.get('limit'), 10) || 60, 200);
+    const offset = Math.max(parseInt(searchParams.get('offset'), 10) || 0, 0);
 
-    let query = supabase
+    let db = supabase;
+    if (!publishedOnly) {
+      const auth = await requireAdmin(request);
+      if (auth.error) return auth.error;
+      db = auth.supabase;
+    }
+
+    let query = db
       .from('projects')
       .select('*')
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .range(offset, offset + limit - 1);
 
     if (publishedOnly) {
       query = query.eq('is_published', true);
@@ -50,33 +59,22 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
 
     if (!body.title) {
       return errorResponse('Project title is required', 400);
     }
 
-    const newProject = {
-      title: body.title,
-      work_type: body.work_type || 'Professional Works',
-      category: body.category || 'General',
-      year: body.year || body.project_year || '2026',
-      client: body.client || body.client_name || '',
-      description: body.description || body.short_description || '',
-      full_content: body.full_content || body.full_description || '',
-      image_url: body.image_url || body.cover_image_url || '',
-      behance_url: body.behance_url || '',
-      video_url: body.video_url || '',
-      sort_order: parseInt(body.sort_order, 10) || 1,
-      is_published: body.is_published ?? true,
-      is_featured: body.is_featured ?? true,
-    };
+    const newProject = buildProjectPayload(body);
 
-    const { data, error } = await supabase
-      .from('projects')
-      .insert([newProject])
-      .select()
-      .single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'projects',
+      newProject
+    );
 
     if (error) {
       return errorResponse('Failed to create project', 500, error.message);

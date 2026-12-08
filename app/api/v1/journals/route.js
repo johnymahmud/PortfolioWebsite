@@ -1,5 +1,9 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
+import { buildJournalPayload, executeWithSchemaFallback } from '@/lib/supabase/schema-utils';
+
+const JOURNAL_LIST_COLUMNS =
+  'id, title, slug, category, status, excerpt, cover_image, is_featured, published_at, created_at';
 
 /**
  * GET /api/v1/journals
@@ -9,13 +13,22 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
     const status = searchParams.get('status') || 'published';
-    const limit = parseInt(searchParams.get('limit'), 10) || 100;
+    const includeContent = searchParams.get('includeContent') === 'true';
+    const limit = Math.min(parseInt(searchParams.get('limit'), 10) || 60, 200);
+    const offset = Math.max(parseInt(searchParams.get('offset'), 10) || 0, 0);
 
-    let query = supabase
+    let db = supabase;
+    if (status !== 'published') {
+      const auth = await requireAdmin(request);
+      if (auth.error) return auth.error;
+      db = auth.supabase;
+    }
+
+    let query = db
       .from('journal_posts')
-      .select('*')
+      .select(includeContent ? '*' : JOURNAL_LIST_COLUMNS)
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .range(offset, offset + limit - 1);
 
     if (status && status !== 'all') {
       query = query.eq('status', status);
@@ -42,35 +55,22 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
 
     if (!body.title) {
       return errorResponse('Journal title is required', 400);
     }
 
-    const generatedSlug = body.slug || body.title
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)+/g, '') || `essay-${Date.now()}`;
+    const newPost = buildJournalPayload(body);
 
-    const newPost = {
-      title: body.title,
-      slug: generatedSlug,
-      category: body.category || 'Art Journal',
-      status: body.status || 'draft',
-      excerpt: body.excerpt || '',
-      content: body.content || '',
-      cover_image: body.cover_image || body.cover_image_url || '',
-      is_featured: body.is_featured ?? false,
-      published_at: body.status === 'published' ? new Date().toISOString() : null,
-    };
-
-    const { data, error } = await supabase
-      .from('journal_posts')
-      .insert([newPost])
-      .select()
-      .single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'journal_posts',
+      newPost
+    );
 
     if (error) {
       return errorResponse('Failed to create journal post', 500, error.message);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { supabase } from '@/lib/supabase/client';
+import { supabase, getAdminAuthHeaders } from '@/lib/supabase/client';
 
 export default function AdminNotificationBell({ onSelectNotification }) {
   const [notifications, setNotifications] = useState([]);
@@ -12,7 +12,10 @@ export default function AdminNotificationBell({ onSelectNotification }) {
 
   const fetchNotifications = async () => {
     try {
-      const res = await fetch('/api/v1/notifications?limit=15');
+      const authHeaders = await getAdminAuthHeaders();
+      const res = await fetch('/api/v1/notifications?limit=15', {
+        headers: authHeaders,
+      });
       const json = await res.json();
       if (json.success && json.data) {
         setNotifications(json.data);
@@ -55,9 +58,10 @@ export default function AdminNotificationBell({ onSelectNotification }) {
   const handleMarkAllRead = async () => {
     setLoading(true);
     try {
+      const authHeaders = await getAdminAuthHeaders();
       await fetch('/api/v1/notifications', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({ markAllAsRead: true }),
       });
       setUnreadCount(0);
@@ -71,11 +75,15 @@ export default function AdminNotificationBell({ onSelectNotification }) {
 
   const handleNotificationClick = async (notif) => {
     if (!notif.is_read) {
-      fetch('/api/v1/notifications', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: notif.id }),
-      }).catch(() => {});
+      getAdminAuthHeaders()
+        .then((authHeaders) =>
+          fetch('/api/v1/notifications', {
+            method: 'PATCH',
+            headers: { ...authHeaders, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: notif.id }),
+          })
+        )
+        .catch(() => {});
 
       setNotifications((prev) =>
         prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))

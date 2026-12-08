@@ -1,16 +1,19 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
 
 /**
  * GET /api/v1/analytics/share?target_type=project&target_id=...
  */
 export async function GET(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const targetType = searchParams.get('target_type');
     const targetId = searchParams.get('target_id');
 
-    let query = supabase.from('share_logs').select('*', { count: 'exact', head: true });
+    let query = auth.supabase.from('share_logs').select('*', { count: 'exact', head: true });
 
     if (targetType) query = query.eq('target_type', targetType);
     if (targetId) query = query.eq('target_id', targetId);

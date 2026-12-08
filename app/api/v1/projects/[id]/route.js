@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
+import { buildProjectPayload, executeWithSchemaFallback } from '@/lib/supabase/schema-utils';
+import { deletePortfolioAssets } from '@/lib/supabase/storage';
 
 /**
  * GET /api/v1/projects/[id]
@@ -30,6 +32,9 @@ export async function GET(request, { params }) {
  */
 export async function PUT(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { id } = await params;
     const body = await request.json();
 
@@ -38,28 +43,16 @@ export async function PUT(request, { params }) {
     }
 
     const payload = {
-      title: body.title,
-      work_type: body.work_type,
-      category: body.category,
-      year: body.year || body.project_year,
-      client: body.client || body.client_name,
-      description: body.description || body.short_description,
-      full_content: body.full_content || body.full_description,
-      image_url: body.image_url || body.cover_image_url,
-      behance_url: body.behance_url,
-      video_url: body.video_url,
-      sort_order: parseInt(body.sort_order, 10) || 1,
-      is_published: body.is_published,
-      is_featured: body.is_featured,
+      ...buildProjectPayload(body),
       updated_at: new Date().toISOString(),
     };
 
-    const { data, error } = await supabase
-      .from('projects')
-      .update(payload)
-      .eq('id', id)
-      .select()
-      .single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'projects',
+      payload,
+      { matchColumn: 'id', matchValue: id }
+    );
 
     if (error) {
       return errorResponse('Failed to update project', 500, error.message);
@@ -77,36 +70,20 @@ export async function PUT(request, { params }) {
  */
 export async function PATCH(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { id } = await params;
     const body = await request.json();
 
-    // Allow partial updates for any provided fields
-    const patchPayload = { ...body, updated_at: new Date().toISOString() };
+    const patchPayload = buildProjectPayload(body, { isPatch: true });
 
-    // Standardize mapped field names if present
-    if ('project_year' in patchPayload && !('year' in patchPayload)) {
-      patchPayload.year = patchPayload.project_year;
-      delete patchPayload.project_year;
-    }
-    if ('client_name' in patchPayload && !('client' in patchPayload)) {
-      patchPayload.client = patchPayload.client_name;
-      delete patchPayload.client_name;
-    }
-    if ('short_description' in patchPayload && !('description' in patchPayload)) {
-      patchPayload.description = patchPayload.short_description;
-      delete patchPayload.short_description;
-    }
-    if ('cover_image_url' in patchPayload && !('image_url' in patchPayload)) {
-      patchPayload.image_url = patchPayload.cover_image_url;
-      delete patchPayload.cover_image_url;
-    }
-
-    const { data, error } = await supabase
-      .from('projects')
-      .update(patchPayload)
-      .eq('id', id)
-      .select()
-      .single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'projects',
+      patchPayload,
+      { matchColumn: 'id', matchValue: id }
+    );
 
     if (error) {
       return errorResponse('Failed to patch project', 500, error.message);
@@ -123,15 +100,28 @@ export async function PATCH(request, { params }) {
  */
 export async function DELETE(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { id } = await params;
 
-    const { error } = await supabase
+    const { data: existing } = await auth.supabase
+      .from('projects')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    const { error } = await auth.supabase
       .from('projects')
       .delete()
       .eq('id', id);
 
     if (error) {
       return errorResponse('Failed to delete project', 500, error.message);
+    }
+
+    if (existing) {
+      await deletePortfolioAssets([existing.image_url, existing.cover_image_url]);
     }
 
     return successResponse({ id }, null, 200, 'Project deleted successfully');

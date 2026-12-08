@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { Eye, EyeOff } from 'lucide-react';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import AdminNotificationBell from '@/components/admin/AdminNotificationBell';
-import { supabase } from '@/lib/supabase/client';
+import { supabase, getAdminAuthHeaders } from '@/lib/supabase/client';
 import { fetchProjects, createProject, updateProject, deleteProject, uploadProjectAsset } from '@/lib/supabase/projects';
 import { fetchJournals, createJournal, updateJournal, deleteJournal, uploadJournalAsset } from '@/lib/supabase/journals';
 
@@ -25,6 +26,7 @@ export default function AdminDashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formMessage, setFormMessage] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   // Project Form State
   const [projectData, setProjectData] = useState({
@@ -58,15 +60,90 @@ export default function AdminDashboardPage() {
   const [comments, setComments] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
 
+  // Admin Auth & Session State
+  const [authChecking, setAuthChecking] = useState(true);
+  const [session, setSession] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState({ text: '', state: '' });
+
+  // Change Password Modal State
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState({ text: '', state: '' });
+
+  async function verifyAdminSession(activeSession) {
+    if (!activeSession?.user) {
+      setSession(null);
+      setIsAdmin(false);
+      setAuthChecking(false);
+      return;
+    }
+
+    try {
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', activeSession.user.id)
+        .single();
+
+      if (error || !profile?.is_admin) {
+        await supabase.auth.signOut();
+        setSession(null);
+        setIsAdmin(false);
+        setAuthMessage({
+          text: 'Access denied: this account is not authorized as an admin.',
+          state: 'error',
+        });
+      } else {
+        setSession(activeSession);
+        setIsAdmin(true);
+        setAuthMessage({ text: '', state: '' });
+      }
+    } catch (err) {
+      console.error('Admin verification failed:', err);
+      setSession(null);
+      setIsAdmin(false);
+    } finally {
+      setAuthChecking(false);
+    }
+  }
+
   useEffect(() => {
-    loadData();
-  }, [activeTab, activeTerritory]);
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) verifyAdminSession(data?.session || null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (mounted) verifyAdminSession(nextSession);
+    });
+
+    return () => {
+      mounted = false;
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (session && isAdmin) {
+      loadData();
+    }
+  }, [activeTab, activeTerritory, session, isAdmin]);
 
   async function loadData() {
     setLoading(true);
     try {
+      const authHeaders = await getAdminAuthHeaders();
+
       // Always fetch latest engagement analytics overview for KPI stats
-      fetch('/api/v1/analytics/overview')
+      fetch('/api/v1/analytics/overview', { headers: authHeaders })
         .then((r) => r.json())
         .then((res) => {
           if (res.success) setAnalyticsData(res.data);
@@ -74,20 +151,20 @@ export default function AdminDashboardPage() {
         .catch((e) => console.error('Error fetching analytics overview:', e));
 
       if (activeTab === 'projects') {
-        const data = await fetchProjects({ territory: activeTerritory, isPublishedOnly: false });
+        const data = await fetchProjects({ territory: activeTerritory, isPublishedOnly: false, limit: 200 });
         setProjects(data);
       } else if (activeTab === 'journals') {
-        const data = await fetchJournals({ status: 'all' });
+        const data = await fetchJournals({ status: 'all', includeContent: true, limit: 200 });
         setJournals(data);
       } else if (activeTab === 'comments') {
-        const res = await fetch('/api/v1/comments?status=all');
+        const res = await fetch('/api/v1/comments?status=all', { headers: authHeaders });
         const json = await res.json();
         setComments(json.data || []);
       } else if (activeTab === 'analytics') {
         const [projData, jourData, commRes] = await Promise.all([
-          fetchProjects({ territory: 'all', isPublishedOnly: false }),
-          fetchJournals({ status: 'all' }),
-          fetch('/api/v1/comments?status=all').then((r) => r.json()),
+          fetchProjects({ territory: 'all', isPublishedOnly: false, limit: 200 }),
+          fetchJournals({ status: 'all', includeContent: false, limit: 200 }),
+          fetch('/api/v1/comments?status=all', { headers: authHeaders }).then((r) => r.json()),
         ]);
         setProjects(projData);
         setJournals(jourData);
@@ -100,11 +177,100 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const handlePasswordLogin = async (e) => {
+    e.preventDefault();
+    setAuthBusy(true);
+    setAuthMessage({ text: '', state: '' });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      if (error) {
+        setAuthMessage({ text: error.message, state: 'error' });
+      } else if (data?.session) {
+        await verifyAdminSession(data.session);
+      }
+    } catch (err) {
+      setAuthMessage({ text: err.message || 'Sign-in failed.', state: 'error' });
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleMagicLinkLogin = async () => {
+    const email = loginEmail.trim();
+    if (!email) {
+      setAuthMessage({ text: 'Please enter your admin email address first.', state: 'error' });
+      return;
+    }
+    setAuthBusy(true);
+    setAuthMessage({ text: '', state: '' });
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/admin`,
+          shouldCreateUser: false,
+        },
+      });
+      if (error) {
+        setAuthMessage({ text: error.message, state: 'error' });
+      } else {
+        setAuthMessage({
+          text: `One-click magic login link sent to ${email}. Check your inbox.`,
+          state: 'success',
+        });
+      }
+    } catch (err) {
+      setAuthMessage({ text: err.message || 'Could not send magic link.', state: 'error' });
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setIsAdmin(false);
+    setLoginPassword('');
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordMessage({ text: '', state: '' });
+    if (newPassword.length < 8) {
+      setPasswordMessage({ text: 'Password must be at least 8 characters.', state: 'error' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage({ text: 'Passwords do not match.', state: 'error' });
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setPasswordMessage({ text: error.message, state: 'error' });
+      } else {
+        setPasswordMessage({ text: 'Password updated successfully!', state: 'success' });
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => setIsPasswordModalOpen(false), 900);
+      }
+    } catch (err) {
+      setPasswordMessage({ text: err.message || 'Failed to update password.', state: 'error' });
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
   const handleModerateComment = async (id, status) => {
     try {
+      const authHeaders = await getAdminAuthHeaders();
       await fetch('/api/v1/comments', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status }),
       });
       setComments((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)));
@@ -116,7 +282,11 @@ export default function AdminDashboardPage() {
   const handleDeleteComment = async (id) => {
     if (!window.confirm('Are you sure you want to delete this comment?')) return;
     try {
-      await fetch(`/api/v1/comments?id=${id}`, { method: 'DELETE' });
+      const authHeaders = await getAdminAuthHeaders();
+      await fetch(`/api/v1/comments?id=${id}`, {
+        method: 'DELETE',
+        headers: authHeaders,
+      });
       setComments((prev) => prev.filter((c) => c.id !== id));
     } catch (err) {
       console.error('Error deleting comment:', err);
@@ -125,6 +295,7 @@ export default function AdminDashboardPage() {
 
   const handleOpenModal = (item = null) => {
     setFormMessage('');
+    setUploadError('');
     if (activeTab === 'projects') {
       if (item) {
         setEditingItem(item);
@@ -171,7 +342,7 @@ export default function AdminDashboardPage() {
           status: item.status || 'published',
           excerpt: item.excerpt || '',
           content: item.content || '',
-          cover_image_url: item.cover_image_url || '',
+          cover_image_url: item.cover_image_url || item.cover_image || '',
           is_featured: item.is_featured ?? false,
         });
       } else {
@@ -231,6 +402,7 @@ export default function AdminDashboardPage() {
           status: journalData.status,
           excerpt: journalData.excerpt,
           content: journalData.content,
+          cover_image: journalData.cover_image_url,
           cover_image_url: journalData.cover_image_url,
           is_featured: journalData.is_featured,
         };
@@ -267,6 +439,113 @@ export default function AdminDashboardPage() {
 
   // Get available categories for selected project territory
   const currentCategories = TERRITORY_CATEGORIES_MAP[projectData.work_type] || [];
+
+  if (authChecking) {
+    return (
+      <main className="admin-auth">
+        <div className="admin-auth-panel">
+          <Link href="/" className="admin-brand">
+            SHAH MAHMUD<span>•</span>
+          </Link>
+          <div className="admin-auth-content">
+            <p className="admin-eyebrow">ADMIN STUDIO</p>
+            <h1>Checking Session…</h1>
+            <p className="admin-intro">Verifying your Supabase admin credentials.</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!session || !isAdmin) {
+    return (
+      <main className="admin-auth">
+        <div className="admin-auth-panel">
+          <Link href="/" className="admin-brand">
+            SHAH MAHMUD<span>•</span>
+          </Link>
+
+          <div className="admin-auth-content">
+            <p className="admin-eyebrow">PROTECTED STUDIO ACCESS</p>
+            <h1>Admin Sign In</h1>
+            <p className="admin-intro">
+              Sign in with your authorized Supabase admin account to manage portfolio works, journal essays, and comments.
+            </p>
+
+            <form className="admin-login-form" onSubmit={handlePasswordLogin}>
+              <div className="admin-field">
+                <label htmlFor="admin-email">ADMIN EMAIL</label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="johnymahmud@gmail.com"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="admin-field">
+                <label htmlFor="admin-password">PASSWORD</label>
+                <div className="admin-password-wrap">
+                  <input
+                    id="admin-password"
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="admin-password-toggle"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                    title={showLoginPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {authMessage.text && (
+                <p className="admin-login-message" data-state={authMessage.state}>
+                  {authMessage.text}
+                </p>
+              )}
+
+              <button type="submit" disabled={authBusy}>
+                {authBusy ? 'Signing In…' : 'Sign In to Studio'}
+              </button>
+
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleMagicLinkLogin}
+                style={{
+                  background: 'transparent',
+                  color: '#f4f4f5',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  marginTop: 0,
+                }}
+              >
+                Send One-Click Magic Link to Email
+              </button>
+            </form>
+
+            <p className="admin-security-note">
+              Protected by Supabase Auth & Row Level Security ·{' '}
+              <Link href="/" style={{ color: '#a1a1aa' }}>
+                ← Back to Portfolio
+              </Link>
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="admin-layout">
@@ -310,9 +589,26 @@ export default function AdminDashboardPage() {
           </Link>
         </nav>
 
-        <button type="button" className="admin-logout-button">
-          Log Out
-        </button>
+        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <small style={{ color: 'var(--muted)', fontSize: '0.75rem', wordBreak: 'break-all' }}>
+            {session?.user?.email}
+          </small>
+          <button
+            type="button"
+            className="admin-secondary-button"
+            onClick={() => {
+              setPasswordMessage({ text: '', state: '' });
+              setNewPassword('');
+              setConfirmPassword('');
+              setIsPasswordModalOpen(true);
+            }}
+          >
+            Change Password
+          </button>
+          <button type="button" className="admin-logout-button" onClick={handleLogout}>
+            Log Out
+          </button>
+        </div>
       </aside>
 
       {/* MAIN CONTENT */}
@@ -455,7 +751,7 @@ export default function AdminDashboardPage() {
               </h2>
               <p>
                 {activeTab === 'projects'
-                  ? 'johnymahmud@gmail.com'
+                  ? `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`
                   : activeTab === 'journals'
                   ? `${journals.length} posts`
                   : `${comments.length} total comments`}
@@ -747,27 +1043,35 @@ export default function AdminDashboardPage() {
                     <input
                       type="file"
                       id="project-image"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (file) {
+                          setUploadError('');
                           setUploadingCover(true);
                           try {
                             const publicUrl = await uploadProjectAsset(file, 'project-covers');
                             setProjectData((prev) => ({ ...prev, image_url: publicUrl }));
                           } catch (err) {
                             console.error(err);
+                            setUploadError(err.message || 'Cover upload failed.');
+                            e.target.value = '';
                           } finally {
                             setUploadingCover(false);
                           }
                         }
                       }}
                     />
-                    <small>JPG, PNG or WebP (Max 5 MB). Leave empty when editing to keep current cover.</small>
+                    <small>JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP). Leave empty when editing to keep current cover.</small>
 
                     {uploadingCover && (
                       <small style={{ color: '#3b82f6', marginTop: '0.4rem', display: 'block' }}>
-                        Uploading cover image...
+                        Optimizing & uploading cover image...
+                      </small>
+                    )}
+                    {uploadError && (
+                      <small style={{ color: '#f87171', marginTop: '0.4rem', display: 'block' }}>
+                        {uploadError}
                       </small>
                     )}
 
@@ -1044,26 +1348,35 @@ export default function AdminDashboardPage() {
                       type="file"
                       id="journal-cover-image"
                       name="cover_image"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (file) {
+                          setUploadError('');
                           setUploadingCover(true);
                           try {
                             const publicUrl = await uploadJournalAsset(file);
                             setJournalData((prev) => ({ ...prev, cover_image_url: publicUrl }));
                           } catch (err) {
                             console.error(err);
+                            setUploadError(err.message || 'Cover upload failed.');
+                            e.target.value = '';
                           } finally {
                             setUploadingCover(false);
                           }
                         }
                       }}
                     />
+                    <small>JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP).</small>
 
                     {uploadingCover && (
                       <small style={{ color: '#3b82f6', marginTop: '0.4rem', display: 'block' }}>
-                        Uploading image...
+                        Optimizing & uploading image...
+                      </small>
+                    )}
+                    {uploadError && (
+                      <small style={{ color: '#f87171', marginTop: '0.4rem', display: 'block' }}>
+                        {uploadError}
                       </small>
                     )}
 
@@ -1119,6 +1432,92 @@ export default function AdminDashboardPage() {
                 </div>
               </form>
             )}
+          </div>
+        </>
+      )}
+
+      {/* CHANGE PASSWORD MODAL */}
+      {isPasswordModalOpen && (
+        <>
+          <div className="project-modal-backdrop" onClick={() => setIsPasswordModalOpen(false)} />
+          <div className="project-modal" role="dialog" aria-modal="true" style={{ maxWidth: '460px' }}>
+            <div className="project-modal-header">
+              <h2>Update Admin Password</h2>
+              <button
+                type="button"
+                className="project-modal-close"
+                onClick={() => setIsPasswordModalOpen(false)}
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form className="project-form" onSubmit={handleChangePassword}>
+              <div className="project-form-grid">
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="new-admin-password">NEW PASSWORD</label>
+                  <div className="admin-password-wrap">
+                    <input
+                      id="new-admin-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="Minimum 8 characters"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="admin-password-toggle"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      title={showNewPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
+                </div>
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="confirm-admin-password">CONFIRM PASSWORD</label>
+                  <input
+                    id="confirm-admin-password"
+                    type={showNewPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    placeholder="Re-enter new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {passwordMessage.text && (
+                <p
+                  className="project-form-message"
+                  data-state={passwordMessage.state}
+                  style={{
+                    marginTop: '1rem',
+                    color: passwordMessage.state === 'error' ? '#f87171' : '#4ade80',
+                  }}
+                >
+                  {passwordMessage.text}
+                </p>
+              )}
+
+              <div className="project-form-actions">
+                <button
+                  type="button"
+                  className="project-secondary-button"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="admin-primary-button" disabled={passwordBusy}>
+                  {passwordBusy ? 'Updating…' : 'Update Password'}
+                </button>
+              </div>
+            </form>
           </div>
         </>
       )}

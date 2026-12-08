@@ -25,7 +25,8 @@
 ### 📍 Phase 2: Unified 3-Tier Architecture & Standard REST APIs (with PATCH)
 - [x] **Tier A (Public Frontend):** Remove public `CMS Admin` link from global navigation header across all pages; convert into hidden/secret access.
 - [x] **Tier B (Backend API Engine):** Implement modular Next.js Route Handlers (`app/api/v1/projects`, `app/api/v1/journals`, `reactions`, `comments`, `analytics`) with standardized `GET`, `POST`, `PUT`, `PATCH`, `DELETE` methods and uniform JSON responses.
-- [ ] **Tier C (Protected Admin Studio):** Implement route protection and admin authentication with Supabase Auth or Session Guard.
+- [x] **Tier C (Protected Admin Studio):** Implemented `/admin` Supabase Auth gate (Email/Password, Magic Link, Password Change, Logout), `requireAdmin` Bearer JWT verification on API routes, and Strict RLS (`scripts/supabase-security-rls.sql`).
+- [x] **Media & Performance Hardening:** Eliminated Base64 image bloat with client-side WebP compression, 5 MB/MIME validation, custom Quill Supabase Storage uploader (`journal-inline/`), orphan Storage cleanup on delete, and journal list column projection with pagination.
 
 ### 📍 Phase 3: Interactive Engagement System (Like, Comment & Share)
 - [x] **Smart Reactions (Likes):** Implement 1-click frictionless Heart/Clap counter with `localStorage` persistence and IP-hash rate limiting.

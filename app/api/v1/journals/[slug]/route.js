@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
+import { buildJournalPayload, executeWithSchemaFallback } from '@/lib/supabase/schema-utils';
+import { deletePortfolioAssets, extractInlineStoragePaths } from '@/lib/supabase/storage';
 
 /**
  * GET /api/v1/journals/[slug]
@@ -35,30 +37,24 @@ export async function GET(request, { params }) {
  */
 export async function PUT(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { slug } = await params;
     const body = await request.json();
 
     const payload = {
-      title: body.title,
-      slug: body.slug || slug,
-      category: body.category,
-      status: body.status,
-      excerpt: body.excerpt,
-      content: body.content,
-      cover_image: body.cover_image || body.cover_image_url,
-      is_featured: body.is_featured,
+      ...buildJournalPayload({ ...body, slug: body.slug || slug }),
       updated_at: new Date().toISOString(),
     };
 
-    if (body.status === 'published' && !body.published_at) {
-      payload.published_at = new Date().toISOString();
-    }
-
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-    let query = supabase.from('journal_posts').update(payload);
-    query = isUuid ? query.eq('id', slug) : query.eq('slug', slug);
-
-    const { data, error } = await query.select().single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'journal_posts',
+      payload,
+      { matchColumn: isUuid ? 'id' : 'slug', matchValue: slug }
+    );
 
     if (error) {
       return errorResponse('Failed to update journal', 500, error.message);
@@ -76,24 +72,21 @@ export async function PUT(request, { params }) {
  */
 export async function PATCH(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { slug } = await params;
     const body = await request.json();
 
-    const patchPayload = { ...body, updated_at: new Date().toISOString() };
-    if ('cover_image_url' in patchPayload && !('cover_image' in patchPayload)) {
-      patchPayload.cover_image = patchPayload.cover_image_url;
-      delete patchPayload.cover_image_url;
-    }
-
-    if (patchPayload.status === 'published') {
-      patchPayload.published_at = new Date().toISOString();
-    }
+    const patchPayload = buildJournalPayload(body, { isPatch: true });
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-    let query = supabase.from('journal_posts').update(patchPayload);
-    query = isUuid ? query.eq('id', slug) : query.eq('slug', slug);
-
-    const { data, error } = await query.select().single();
+    const { data, error } = await executeWithSchemaFallback(
+      auth.supabase,
+      'journal_posts',
+      patchPayload,
+      { matchColumn: isUuid ? 'id' : 'slug', matchValue: slug }
+    );
 
     if (error) {
       return errorResponse('Failed to patch journal', 500, error.message);
@@ -110,16 +103,36 @@ export async function PATCH(request, { params }) {
  */
 export async function DELETE(request, { params }) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { slug } = await params;
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-    let query = supabase.from('journal_posts').delete();
-    query = isUuid ? query.eq('id', slug) : query.eq('slug', slug);
+    const matchCol = isUuid ? 'id' : 'slug';
 
-    const { error } = await query;
+    const { data: existing } = await auth.supabase
+      .from('journal_posts')
+      .select('*')
+      .eq(matchCol, slug)
+      .maybeSingle();
+
+    const { error } = await auth.supabase
+      .from('journal_posts')
+      .delete()
+      .eq(matchCol, slug);
 
     if (error) {
       return errorResponse('Failed to delete journal post', 500, error.message);
+    }
+
+    if (existing) {
+      const inlinePaths = extractInlineStoragePaths(existing.content);
+      await deletePortfolioAssets([
+        existing.cover_image,
+        existing.cover_image_url,
+        ...inlinePaths,
+      ]);
     }
 
     return successResponse({ slug }, null, 200, 'Journal deleted successfully');

@@ -1,5 +1,4 @@
-import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse } from '@/lib/api-helpers';
+import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,14 +6,17 @@ export const dynamic = 'force-dynamic';
  * GET /api/v1/analytics/overview
  * Returns high-level engagement analytics, totals, and per-item metrics
  */
-export async function GET() {
+export async function GET(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     // 1. Fetch total counts with graceful fallback
     const [reactionsRes, commentsRes, pendingCommentsRes, sharesRes] = await Promise.all([
-      supabase.from('reactions').select('target_id, target_type, reaction_type', { count: 'exact' }),
-      supabase.from('comments').select('id, target_id, target_type, status', { count: 'exact' }),
-      supabase.from('comments').select('id', { count: 'exact' }).eq('status', 'pending'),
-      supabase.from('share_logs').select('target_id, target_type, platform', { count: 'exact' }),
+      auth.supabase.from('reactions').select('target_id, target_type, reaction_type', { count: 'exact' }),
+      auth.supabase.from('comments').select('id, target_id, target_type, status', { count: 'exact' }),
+      auth.supabase.from('comments').select('id', { count: 'exact' }).eq('status', 'pending'),
+      auth.supabase.from('share_logs').select('target_id, target_type, platform', { count: 'exact' }),
     ]);
 
     const reactionsData = reactionsRes.data || [];

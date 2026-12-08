@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
-import { successResponse, errorResponse, getClientIpHash } from '@/lib/api-helpers';
+import { successResponse, errorResponse, getClientIpHash, requireAdmin } from '@/lib/api-helpers';
 
 /**
  * GET /api/v1/comments
@@ -12,9 +12,19 @@ export async function GET(request) {
     const status = searchParams.get('status') || 'approved';
     const limit = parseInt(searchParams.get('limit'), 10) || 50;
 
-    let query = supabase
+    let db = supabase;
+    let selectCols = 'id, target_type, target_id, author_name, content, status, created_at, approved_at';
+
+    if (status !== 'approved') {
+      const auth = await requireAdmin(request);
+      if (auth.error) return auth.error;
+      db = auth.supabase;
+      selectCols = '*';
+    }
+
+    let query = db
       .from('comments')
-      .select('*')
+      .select(selectCols)
       .order('created_at', { ascending: false })
       .limit(limit);
 
@@ -83,8 +93,8 @@ export async function POST(request) {
 
     const ipHash = getClientIpHash(request);
 
-    // 3. Insert comment with default 'pending' status
-    const { data, error } = await supabase
+    // 3. Insert comment with default 'pending' status (no .select() to stay compatible with strict anon RLS)
+    const { error } = await supabase
       .from('comments')
       .insert([
         {
@@ -96,9 +106,7 @@ export async function POST(request) {
           status: 'pending',
           ip_hash: ipHash,
         },
-      ])
-      .select()
-      .single();
+      ]);
 
     if (error) {
       return errorResponse('Failed to submit comment', 500, error.message);
@@ -120,7 +128,7 @@ export async function POST(request) {
       .catch(() => {});
 
     return successResponse(
-      data,
+      { status: 'pending' },
       null,
       201,
       'Your comment has been submitted and will appear after moderation review.'
@@ -136,6 +144,9 @@ export async function POST(request) {
  */
 export async function PATCH(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const body = await request.json();
     const { id, status } = body;
 
@@ -148,7 +159,7 @@ export async function PATCH(request) {
       approved_at: status === 'approved' ? new Date().toISOString() : null,
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from('comments')
       .update(payload)
       .eq('id', id)
@@ -170,6 +181,9 @@ export async function PATCH(request) {
  */
 export async function DELETE(request) {
   try {
+    const auth = await requireAdmin(request);
+    if (auth.error) return auth.error;
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -177,7 +191,7 @@ export async function DELETE(request) {
       return errorResponse('Comment id is required', 400);
     }
 
-    const { error } = await supabase
+    const { error } = await auth.supabase
       .from('comments')
       .delete()
       .eq('id', id);
