@@ -10,7 +10,7 @@
 
 - **Framework:** Next.js 16.2.12 (React 19.2.8) — Turbopack App Router
 - **Architecture:** Unified 3-Tier Model (Public Frontend, REST API Engine with PATCH, Protected Admin Studio)
-- **Active Git Branch:** `main`
+- **Active Git Branch:** `feat/profile-settings-cv-studio`
 - **Dev Server:** Active on `http://localhost:3000` (Fast compilation, Turbopack verified)
 - **Public Nav Cleanliness:** 100% Clean — `CMS Admin` link removed from all public visitor navigation headers.
 
@@ -22,7 +22,10 @@
 | Route Path | Type | Purpose | Verified Status |
 | :--- | :--- | :--- | :---: |
 | `/` | Public Page | Main Home Page, Visual Identity & Creative Philosophy | ✅ 200 OK |
-| `/work` | Public Page | Combined Work Showcase & Category Filter Hub | ✅ 200 OK |
+| `/work` | Public Page | Dynamic Creative Territories Hub | ✅ 200 OK |
+| `/work/[slug]` | Public Page | Dynamic Territory Gallery for Admin-created Territories | ✅ 200 OK |
+| `/about` | Public Page | Full Creative Dossier (Experience, Education, Skills, Awards) | ✅ 200 OK |
+| `/cv` | Public Page | Automated 1–2 Page Print-Ready CV / PDF Export | ✅ 200 OK |
 | `/atl` | Public Page | Above The Line / Commercial Campaigns | ✅ 200 OK |
 | `/fine-arts` | Public Page | Fine Arts (Watercolors, Sketches, Mixed Media) | ✅ 200 OK |
 | `/passion-works` | Public Page | Photography, Literature & Performing Arts | ✅ 200 OK |
@@ -42,13 +45,17 @@
 | `/api/v1/analytics/share`| `GET`, `POST` | Social share tracking (WhatsApp, LinkedIn, Facebook, Link) | ✅ 200 OK |
 | `/api/v1/analytics/overview`| `GET` | Engagement Analytics Overview (Totals, Platform shares, per-item metrics) | ✅ 200 OK |
 | `/api/v1/notifications`| `GET`, `PATCH`, `DELETE` | Admin live notification hub & mark-as-read | ✅ 200 OK |
+| `/api/v1/profile` | `GET`, `PUT`, `PATCH` | Dynamic Site Identity, Hero, CV & Theme configuration | ✅ 200 OK |
+| `/api/v1/contact` | `GET`, `POST`, `PATCH`, `DELETE` | Visitor contact inquiries & Admin Inbox management | ✅ 200 OK |
+| `/api/v1/territories` | `GET`, `POST` | Dynamic Creative Territories & Categories listing/creation | ✅ 200 OK |
+| `/api/v1/territories/[id]`| `PATCH`, `DELETE` | Update/delete territories & categories | ✅ 200 OK |
 
 ---
 
 ## ☁️ Database & Services Status
 
 - **Database Provider:** Supabase PostgreSQL (`https://uytqxpxbwzspxqffdgxv.supabase.co`)
-- **Active Tables (7 Tables):**
+- **Active Tables (10 Tables):**
   1. `public.projects` — Portfolio artworks & campaigns
   2. `public.journal_posts` — Essays & creative writing
   3. `public.profiles` — Admin privileges
@@ -56,6 +63,9 @@
   5. `public.comments` — Guest comments with moderation (`pending`/`approved`/`rejected`)
   6. `public.share_logs` — Social share tracking
   7. `public.admin_notifications` — Realtime notification hub
+  8. `public.site_profile` — Dynamic Identity, Hero, Career/CV, Theme & Font presets
+  9. `public.contact_messages` — Visitor contact inquiries & Admin Inbox
+  10. `public.work_territories` — Dynamic Creative Territories & Categories taxonomy
 - **Storage Bucket:** Supabase Storage (`portfolio-assets`) — Public CDN reads, Admin-only writes; client-side WebP optimization (max 5 MB) + Quill inline uploader + orphan cleanup on delete
 - **Security & Auth:** Supabase Auth (`johnymahmud@gmail.com` via `public.profiles.is_admin`) + Strict RLS (`scripts/supabase-security-rls.sql`) + Bearer JWT verification (`requireAdmin`) on admin APIs
 - **Realtime Channel:** Supabase Realtime WebSocket enabled on `admin_notifications`
@@ -70,4 +80,5 @@ The project has achieved **Architecture v3 + Security & Media Hardening**:
 2. **Auth & Strict RLS Protection:** `/admin` and all write/moderation/analytics API endpoints require verified Supabase Admin sessions (`profiles.is_admin = true`).
 3. **Media Optimization & Fast Queries:** Eliminated Base64 bloat via browser WebP optimization, custom Quill Storage uploader (`journal-inline/`), orphan asset cleanup, and journal list column projection with pagination.
 4. **Visitor Engagement Engine:** Integrated 1-click Hearts/Likes, Honeypot-protected Guest Comments, and Social Share toolbars into both `ProjectViewerModal` and `JournalReaderModal`.
-5. **Admin Studio Upgrades:** Mounted `AdminNotificationBell` with live WebSocket unread badge counter, and added dedicated **Comments Moderation** studio in `/admin`.
+5. **Admin Studio Upgrades:** Mounted `AdminNotificationBell` with live WebSocket unread badge counter, sticky 3-group Admin sidebar (`All Works` + quick-action `+ Add New Project`), URL `?tab=` persistence, Behance-style Two-Column Full-View Project Studio, Portfolio Profile/CV Studio, and dynamic Territories manager.
+6. **Zero-Hardcode Single Variable Font & Dynamic Color/Hover Token Engine:** Unified public typography under CMS-controlled Single Variable Font presets (`manrope-unified`, `plus-jakarta-unified`, `inter-unified`, `dm-sans-unified`, plus optional serif pair), eliminated tiny hardcoded `10px/11px` & `DM Mono` rules, and routed all surfaces, borders, hover states, and buttons through live `site_profile.design_tokens` CSS variables.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
 import { uploadPortfolioImage } from '@/lib/supabase/storage';
@@ -14,9 +14,16 @@ const ReactQuill = dynamic(() => import('react-quill-new'), {
   ),
 });
 
-export default function RichTextEditor({ value, onChange, placeholder }) {
+export default function RichTextEditor({
+  value,
+  onChange,
+  placeholder,
+  uploadFolder = 'journal-inline',
+}) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const folderRef = useRef(uploadFolder);
+  folderRef.current = uploadFolder;
 
   const modules = useMemo(
     () => ({
@@ -45,7 +52,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
               setUploadError('');
               setUploadingImage(true);
               try {
-                const publicUrl = await uploadPortfolioImage(file, 'journal-inline', {
+                const publicUrl = await uploadPortfolioImage(file, folderRef.current, {
                   maxWidth: 1600,
                   quality: 0.84,
                 });

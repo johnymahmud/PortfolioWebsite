@@ -2,52 +2,103 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import MobileHeader from '@/components/layout/MobileHeader';
-import { SITE_CONFIG } from '@/constants/site';
+import SiteHeader from '@/components/layout/SiteHeader';
+import SiteFooter from '@/components/layout/SiteFooter';
+import { useSiteProfile } from '@/components/context/SiteProfileContext';
 
 export default function HomePage() {
-  const [formStatus, setFormStatus] = useState('');
+  const { profile } = useSiteProfile();
 
-  const handleContactSubmit = (e) => {
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactSubject, setContactSubject] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [honeypotCompany, setHoneypotCompany] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formStatus, setFormStatus] = useState({ text: '', type: '' });
+
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
-    setFormStatus('Thank you! Your message has been received.');
+    setSubmitting(true);
+    setFormStatus({ text: '', type: '' });
+
+    try {
+      const res = await fetch('/api/v1/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: contactName,
+          email: contactEmail,
+          subject: contactSubject,
+          message: contactMessage,
+          honeypot_company: honeypotCompany,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || 'Could not send message.');
+      }
+
+      setFormStatus({
+        text: json.message || 'Thank you! Your message has been received.',
+        type: 'success',
+      });
+      setContactName('');
+      setContactEmail('');
+      setContactSubject('');
+      setContactMessage('');
+    } catch (err) {
+      setFormStatus({
+        text: err.message || 'Failed to send message. Please try again.',
+        type: 'error',
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const heroBannerUrl = profile?.hero_banner_url || '/assets/images/johnymahmud.jpg';
+  const heroBgStyle = {
+    backgroundImage: `url('${heroBannerUrl}')`,
+  };
+
+  const highlights = Array.isArray(profile?.identity_highlights) ? profile.identity_highlights : [];
+  const featuredExperiences = (Array.isArray(profile?.experiences) ? profile.experiences : [])
+    .filter((exp) => exp.is_featured_home !== false)
+    .slice(0, 4);
+  const recognitions = (Array.isArray(profile?.recognitions) ? profile.recognitions : []).slice(0, 4);
+  const socials = profile?.socials || {};
 
   return (
     <>
-      <MobileHeader />
+      <SiteHeader />
 
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="Shah Mahmud home">
-          {SITE_CONFIG.name.toUpperCase()}<span>•</span>
-        </Link>
-
-        <nav className="site-nav" aria-label="Primary navigation">
-          <Link href="/">Home</Link>
-          <Link href="/work">See My Work</Link>
-          <Link href="/journal">Journal</Link>
-          <a href="#identity">Identity</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
-
-      <main>
+      <main id="top">
         {/* FULL-WIDTH HERO CINEMATIC PORTRAIT BANNER */}
-        <section className="hero hero-banner-layout" aria-labelledby="hero-title">
+        <section className="hero hero-banner-layout" style={heroBgStyle} aria-labelledby="hero-title">
           <div className="hero-copy">
+            {profile?.show_availability && profile?.availability_text && (
+              <div className="hero-availability-pill">
+                <span className="hero-availability-dot" aria-hidden="true" />
+                <span>{profile.availability_text}</span>
+              </div>
+            )}
+
             <p className="hero-eyebrow">
-              FINE ARTIST · ART DIRECTOR · CREATIVE STRATEGIST
+              {profile?.hero_eyebrow || 'FINE ARTIST · ART DIRECTOR · CREATIVE STRATEGIST'}
             </p>
 
             <h1 id="hero-title" className="hero-title">
-              <span>Art begins</span>
-              <span>with freedom.</span>
-              <span className="hero-title-accent">Design gives it direction.</span>
+              <span>{profile?.hero_title_line1 || 'Art begins'}</span>
+              <span>{profile?.hero_title_line2 || 'with freedom.'}</span>
+              <span className="hero-title-accent">
+                {profile?.hero_title_accent || 'Design gives it direction.'}
+              </span>
             </h1>
 
             <p className="hero-description">
-              I create visual ideas rooted in art, culture, communication and
-              creative strategy—across fine arts, advertising and emerging media.
+              {profile?.hero_description ||
+                'I create visual ideas rooted in art, culture, communication and creative strategy—across fine arts, advertising and emerging media.'}
             </p>
 
             <div className="hero-actions">
@@ -74,43 +125,26 @@ export default function HomePage() {
           </div>
 
           <div className="section-content">
-            <h2>
-              Beyond creating visuals,<br />
-              I create meaning.
-            </h2>
+            <h2>{profile?.tagline || 'Beyond creating visuals, I create meaning.'}</h2>
 
-            <p className="identity-intro">
-              I believe every visual should communicate before it decorates. My
-              work combines artistic sensitivity with strategic thinking,
-              transforming ideas into meaningful visual experiences across fine
-              arts, branding, advertising and digital communication.
-            </p>
+            <p className="identity-intro">{profile?.short_bio}</p>
 
             <div className="identity-grid">
-              <div className="identity-card">
-                <span>Profession</span>
-                <strong>Fine Artist</strong>
-              </div>
-              <div className="identity-card">
-                <span>Role</span>
-                <strong>Art Director</strong>
-              </div>
-              <div className="identity-card">
-                <span>Focus</span>
-                <strong>Creative Strategist</strong>
-              </div>
-              <div className="identity-card">
-                <span>Experience</span>
-                <strong>8+ Years</strong>
-              </div>
-              <div className="identity-card">
-                <span>Expertise</span>
-                <strong>Creative Leadership</strong>
-              </div>
-              <div className="identity-card">
-                <span>Speciality</span>
-                <strong>Visual Communication</strong>
-              </div>
+              {highlights.map((card, idx) => (
+                <div key={`${card.label}-${idx}`} className="identity-card">
+                  <span>{card.label}</span>
+                  <strong>{card.value}</strong>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginTop: '2.5rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <Link className="button button--primary" href="/about">
+                Know More · Full Profile & Skills <span aria-hidden="true">↗</span>
+              </Link>
+              <Link className="button button--text" href="/cv">
+                View & Print CV <span aria-hidden="true">↓</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -127,38 +161,24 @@ export default function HomePage() {
             </div>
 
             <div className="journey-list">
-              <article className="journey-item">
-                <span className="journey-year">2017</span>
-                <div>
-                  <h3>Graphic Designer</h3>
-                  <p>
-                    Building a professional foundation in visual communication,
-                    branding and advertising design.
-                  </p>
-                </div>
-              </article>
+              {featuredExperiences.map((exp, idx) => (
+                <article key={exp.id || idx} className="journey-item">
+                  <span className="journey-year">{exp.period}</span>
+                  <div>
+                    <h3>
+                      {exp.role}
+                      {exp.organization ? ` · ${exp.organization}` : ''}
+                    </h3>
+                    <p>{exp.description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
 
-              <article className="journey-item">
-                <span className="journey-year">2020</span>
-                <div>
-                  <h3>Senior Visual Creative</h3>
-                  <p>
-                    Developing campaigns, visual systems and cross-platform
-                    creative communication.
-                  </p>
-                </div>
-              </article>
-
-              <article className="journey-item">
-                <span className="journey-year">Present</span>
-                <div>
-                  <h3>Art Director & Creative Strategist</h3>
-                  <p>
-                    Leading visual direction, creative thinking and meaningful
-                    brand experiences.
-                  </p>
-                </div>
-              </article>
+            <div style={{ marginTop: '2rem' }}>
+              <Link className="text-link" href="/about#experience">
+                Explore complete career timeline & education <span>↗</span>
+              </Link>
             </div>
           </div>
         </section>
@@ -182,25 +202,12 @@ export default function HomePage() {
             </div>
 
             <div className="recognition-grid">
-              <div className="recognition-card">
-                <span>Awards</span>
-                <h3>Creative achievements and professional recognition.</h3>
-              </div>
-
-              <div className="recognition-card">
-                <span>Exhibitions</span>
-                <h3>Selected fine arts exhibitions and visual showcases.</h3>
-              </div>
-
-              <div className="recognition-card">
-                <span>Publications</span>
-                <h3>Featured creative work, writing and published contributions.</h3>
-              </div>
-
-              <div className="recognition-card">
-                <span>Certifications</span>
-                <h3>Professional development, workshops and training.</h3>
-              </div>
+              {recognitions.map((rec, idx) => (
+                <div key={rec.id || idx} className="recognition-card">
+                  <span>{rec.type}</span>
+                  <h3>{rec.title}</h3>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -225,52 +232,112 @@ export default function HomePage() {
               <div className="contact-details">
                 <div className="contact-detail">
                   <span>Email</span>
-                  <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a>
+                  <a href={`mailto:${profile?.email || 'johnymahmud@gmail.com'}`}>
+                    {profile?.email || 'johnymahmud@gmail.com'}
+                  </a>
                 </div>
+
+                {profile?.phone && (
+                  <div className="contact-detail">
+                    <span>Phone</span>
+                    <a href={`tel:${profile.phone}`}>{profile.phone}</a>
+                  </div>
+                )}
 
                 <div className="contact-detail">
                   <span>Location</span>
-                  <p>Bangladesh</p>
+                  <p>{profile?.location || 'Bangladesh'}</p>
                 </div>
 
                 <div className="contact-links">
-                  <a href={SITE_CONFIG.socials.behance} target="_blank" rel="noreferrer">
-                    Behance <span>↗</span>
-                  </a>
-                  <a href={SITE_CONFIG.cvUrl} target="_blank" rel="noreferrer">
-                    Download CV <span>↓</span>
-                  </a>
+                  {socials.behance && (
+                    <a href={socials.behance} target="_blank" rel="noreferrer">
+                      Behance <span>↗</span>
+                    </a>
+                  )}
+                  <Link href="/cv">
+                    View / Download CV <span>↓</span>
+                  </Link>
                 </div>
               </div>
 
               <form id="contact-form" className="contact-form" onSubmit={handleContactSubmit}>
                 <div className="form-field">
                   <label htmlFor="contact-name">Name</label>
-                  <input id="contact-name" name="name" type="text" required />
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    required
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-field">
                   <label htmlFor="contact-email">Email</label>
-                  <input id="contact-email" name="email" type="email" required />
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-field">
                   <label htmlFor="contact-subject">Subject</label>
-                  <input id="contact-subject" name="subject" type="text" required />
+                  <input
+                    id="contact-subject"
+                    name="subject"
+                    type="text"
+                    required
+                    value={contactSubject}
+                    onChange={(e) => setContactSubject(e.target.value)}
+                  />
                 </div>
+
+                {/* Hidden Honeypot for anti-spam */}
+                <input
+                  type="text"
+                  name="company"
+                  value={honeypotCompany}
+                  onChange={(e) => setHoneypotCompany(e.target.value)}
+                  tabIndex="-1"
+                  autoComplete="off"
+                  style={{ display: 'none' }}
+                  aria-hidden="true"
+                />
 
                 <div className="form-field">
                   <label htmlFor="contact-message">Message</label>
-                  <textarea id="contact-message" name="message" rows="5" required></textarea>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows="5"
+                    required
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                  ></textarea>
                 </div>
 
-                <button className="contact-submit" type="submit">
-                  Send Message <span>↗</span>
+                <button className="contact-submit" type="submit" disabled={submitting}>
+                  {submitting ? 'Sending…' : 'Send Message'} <span>↗</span>
                 </button>
 
-                {formStatus && (
-                  <p className="contact-status" aria-live="polite" style={{ color: '#4ade80', marginTop: '1rem', fontFamily: 'var(--font-mono)' }}>
-                    {formStatus}
+                {formStatus.text && (
+                  <p
+                    className="contact-status"
+                    aria-live="polite"
+                    style={{
+                      color: formStatus.type === 'error' ? '#ef4444' : '#10b981',
+                      marginTop: '1rem',
+                      fontFamily: 'var(--font-body)',
+                      fontSize: 'var(--meta-font-size, 13px)',
+                    }}
+                  >
+                    {formStatus.text}
                   </p>
                 )}
               </form>
@@ -279,33 +346,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="footer-top">
-          <div className="footer-brand">
-            <Link href="/" className="footer-logo">{SITE_CONFIG.name}</Link>
-            <p>{SITE_CONFIG.role}</p>
-          </div>
-
-          <nav className="footer-nav" aria-label="Footer navigation">
-            <Link href="/">Home</Link>
-            <Link href="/work">See My Work</Link>
-            <Link href="/journal">Journal</Link>
-            <a href="#contact">Contact</a>
-          </nav>
-
-          <div className="footer-social">
-            <p>Connect</p>
-            <a href={SITE_CONFIG.socials.behance} target="_blank" rel="noreferrer">Behance ↗</a>
-            <a href={SITE_CONFIG.socials.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
-            <a href={SITE_CONFIG.socials.instagram} target="_blank" rel="noreferrer">Instagram ↗</a>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} Shah Mahmud. All rights reserved.</p>
-          <a href="#top" className="back-to-top">Back to top <span>↑</span></a>
-        </div>
-      </footer>
+      <SiteFooter variant="full" />
     </>
   );
 }

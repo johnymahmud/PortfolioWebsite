@@ -2,20 +2,124 @@
   --bg: #0a0a0a;
   --surface: #111111;
   --surface-soft: #171717;
+  --heading-color: #ffffff;
   --text: #f3f1eb;
+  --body-color: #d4d4d8;
   --muted: #9a9994;
   --line: #2a2a2a;
   --accent: #ff3b30;
+
+  /* Interactive Hover & Button Tokens (Zero-Hardcode) */
+  --hover-color: #ffffff;
+  --hover-bg: rgba(255, 255, 255, 0.06);
+  --button-bg: #f3f1eb;
+  --button-text: #0a0a0a;
+  --button-hover-bg: #ffffff;
+  --button-hover-text: #0a0a0a;
 
   --page-padding: clamp(22px, 4vw, 72px);
   --section-space: clamp(90px, 12vw, 180px);
   --max-width: 1600px;
 
-  --font-display: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  --font-body: "Manrope", "Inter", sans-serif;
-  --font-mono: "DM Mono", monospace;
+  /* Single Variable Font Default */
+  --font-primary: "Manrope", "Noto Sans Bengali", sans-serif;
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+
+  /* Typography Sizing & Weight Scale Tokens */
+  --nav-font-size: 13.5px;
+  --eyebrow-font-size: 13px;
+  --section-label-size: 12px;
+  --meta-font-size: 12.5px;
+  --body-font-size: 16px;
+  --heading-scale: 1;
+  --heading-weight: 500;
+  --body-weight: 400;
 
   --transition-fast: 180ms ease;
+}
+
+/* Curated Theme Presets */
+html[data-theme="warm-obsidian"] {
+  --bg: #12100e;
+  --surface: #1b1815;
+  --surface-soft: #24201c;
+  --heading-color: #ffffff;
+  --text: #f5efe6;
+  --body-color: #d8d0c5;
+  --muted: #b0a89c;
+  --line: #332d27;
+  --accent: #e07a5f;
+  --hover-color: #ffffff;
+  --hover-bg: rgba(245, 239, 230, 0.07);
+  --button-bg: #f5efe6;
+  --button-text: #12100e;
+  --button-hover-bg: #ffffff;
+  --button-hover-text: #12100e;
+}
+
+html[data-theme="gallery-light"] {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-soft: #ebe7df;
+  --heading-color: #141413;
+  --text: #141413;
+  --body-color: #3f3d38;
+  --muted: #5c5a54;
+  --line: #d8d3c8;
+  --accent: #b8332a;
+  --hover-color: #000000;
+  --hover-bg: rgba(20, 20, 19, 0.06);
+  --button-bg: #141413;
+  --button-text: #f6f4ef;
+  --button-hover-bg: #b8332a;
+  --button-hover-text: #ffffff;
+}
+
+/* Curated Single Variable Font Presets & Optional Editorial Serif Pair */
+html[data-font="manrope-unified"],
+html[data-font="modern-grotesk"] {
+  --font-primary: "Manrope", "Noto Sans Bengali", sans-serif;
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+}
+
+html[data-font="plus-jakarta-unified"] {
+  --font-primary: "Plus Jakarta Sans", "Noto Sans Bengali", sans-serif;
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+}
+
+html[data-font="inter-unified"] {
+  --font-primary: "Inter", "Noto Sans Bengali", sans-serif;
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+}
+
+html[data-font="dm-sans-unified"] {
+  --font-primary: "DM Sans", "Noto Sans Bengali", sans-serif;
+  --font-display: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+}
+
+html[data-font="serif-editorial-pair"],
+html[data-font="playfair-manrope"] {
+  --font-primary: "Manrope", "Noto Sans Bengali", sans-serif;
+  --font-display: "Playfair Display", "Noto Serif Bengali", Georgia, serif;
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
+}
+
+html[data-font="editorial-serif"] {
+  --font-primary: "Manrope", "Noto Sans Bengali", sans-serif;
+  --font-display: "Cormorant Garamond", "Noto Serif Bengali", Georgia, serif;
+  --font-body: var(--font-primary);
+  --font-mono: var(--font-primary);
 }
 
 *,
@@ -33,6 +137,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
+  font-size: var(--body-font-size, 16px);
+  font-weight: var(--body-weight, 400);
   line-height: 1.6;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -58,7 +164,9 @@ h4,
 .professional-page-title,
 .journal-hero-title,
 .journal-title {
+  color: var(--heading-color, var(--text));
   font-family: var(--font-display);
+  font-weight: var(--heading-weight, 500);
 }
 
 .work-eyebrow,

@@ -132,11 +132,19 @@ export default function ProjectViewerModal({ project, onClose }) {
           {description && <p className="viewer-description">{description}</p>}
 
           {fullText && (
-            <div
-              className="viewer-description"
-              style={{ marginTop: '1.5rem', whiteSpace: 'pre-line' }}
-              dangerouslySetInnerHTML={{ __html: fullText }}
-            />
+            /<[a-z][\s\S]*>/i.test(fullText) ? (
+              <div
+                className="viewer-case-study"
+                dangerouslySetInnerHTML={{ __html: fullText }}
+              />
+            ) : (
+              <div
+                className="viewer-description"
+                style={{ marginTop: '1.5rem', whiteSpace: 'pre-line' }}
+              >
+                {fullText}
+              </div>
+            )
           )}
 
           <div className="viewer-meta">
@@ -182,14 +190,14 @@ export default function ProjectViewerModal({ project, onClose }) {
             ) : (
               <span
                 style={{
-                  fontFamily: 'var(--font-mono, "DM Mono", monospace)',
-                  fontSize: '0.72rem',
+                  fontFamily: 'var(--font-body)',
+                  fontSize: 'var(--meta-font-size, 12.5px)',
                   letterSpacing: '0.12em',
-                  color: 'rgba(255, 255, 255, 0.4)',
+                  color: 'var(--muted)',
                   textTransform: 'uppercase',
                   display: 'inline-block',
                   paddingBottom: '8px',
-                  borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderBottom: '1px solid var(--line)',
                 }}
               >
                 NO EXTERNAL LINK SPECIFIED FOR THIS WORK
@@ -197,7 +205,7 @@ export default function ProjectViewerModal({ project, onClose }) {
             )}
           </div>
 
-          <div style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+          <div style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--line)' }}>
             <ShareToolbar targetType="project" targetId={project.id} targetTitle={project.title} />
           </div>
 

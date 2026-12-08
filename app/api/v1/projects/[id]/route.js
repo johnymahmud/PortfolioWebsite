@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase/client';
 import { successResponse, errorResponse, requireAdmin } from '@/lib/api-helpers';
 import { buildProjectPayload, executeWithSchemaFallback } from '@/lib/supabase/schema-utils';
-import { deletePortfolioAssets } from '@/lib/supabase/storage';
+import { deletePortfolioAssets, extractInlineStoragePaths } from '@/lib/supabase/storage';
 
 /**
  * GET /api/v1/projects/[id]
@@ -121,7 +121,11 @@ export async function DELETE(request, { params }) {
     }
 
     if (existing) {
-      await deletePortfolioAssets([existing.image_url, existing.cover_image_url]);
+      const inlinePaths = [
+        ...extractInlineStoragePaths(existing.full_description),
+        ...extractInlineStoragePaths(existing.full_content),
+      ];
+      await deletePortfolioAssets([existing.image_url, existing.cover_image_url, ...inlinePaths]);
     }
 
     return successResponse({ id }, null, 200, 'Project deleted successfully');

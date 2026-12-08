@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react';
 import ProjectViewerModal from '@/components/portfolio/ProjectViewerModal';
 import { fetchProjects } from '@/lib/supabase/projects';
+import { useSiteProfile } from '@/components/context/SiteProfileContext';
 
 const PAGE_SIZE = 24;
 
 export default function TerritoryGallery({ workType, defaultCategories = [], emptyText = 'Selected works will be published here soon.' }) {
+  const { profile } = useSiteProfile();
   const [allProjects, setAllProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -105,11 +107,11 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
 
               return (
                 <section key={categoryName} className="territory-category-section" style={{ marginBottom: '4.5rem' }}>
-                  <div className="territory-category-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '1rem', marginBottom: '2rem' }}>
-                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3.2rem)', margin: 0, fontWeight: 500 }}>
+                  <div className="territory-category-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '1px solid var(--line)', paddingBottom: '1rem', marginBottom: '2rem' }}>
+                    <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3.2rem)', margin: 0, fontWeight: 'var(--heading-weight, 500)' }}>
                       {categoryName}
                     </h2>
-                    <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', letterSpacing: '0.12em', color: 'var(--muted)', textTransform: 'uppercase', margin: 0 }}>
+                    <p style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--meta-font-size, 12.5px)', fontWeight: 500, letterSpacing: '0.12em', color: 'var(--muted)', textTransform: 'uppercase', margin: 0 }}>
                       {categoryProjects.length} {categoryProjects.length === 1 ? 'SELECTED WORK' : 'SELECTED WORKS'}
                     </p>
                   </div>
@@ -170,7 +172,7 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
 
         <div className="professional-explore-more">
           <a
-            href="https://www.behance.net/shahmahmud"
+            href={profile?.socials?.behance || 'https://www.behance.net/shahmahmud'}
             target="_blank"
             rel="noopener noreferrer"
             className="text-link"

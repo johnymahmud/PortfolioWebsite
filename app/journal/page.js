@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import MobileHeader from '@/components/layout/MobileHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
+import SiteFooter from '@/components/layout/SiteFooter';
 import JournalReaderModal from '@/components/journal/JournalReaderModal';
 import { fetchJournals } from '@/lib/supabase/journals';
-import { SITE_CONFIG } from '@/constants/site';
+import { useSiteProfile } from '@/components/context/SiteProfileContext';
 
 const CATEGORIES = [
   'All Entries',
@@ -20,6 +20,7 @@ const CATEGORIES = [
 const PAGE_SIZE = 24;
 
 export default function JournalPage() {
+  const { profile } = useSiteProfile();
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -72,18 +73,7 @@ export default function JournalPage() {
 
   return (
     <>
-      <MobileHeader />
-
-      <header className="site-header">
-        <Link className="brand" href="/">
-          {SITE_CONFIG.name.toUpperCase()}<span>•</span>
-        </Link>
-        <nav className="site-nav">
-          <Link href="/">Home</Link>
-          <Link href="/work">See My Work</Link>
-          <Link href="/journal" className="is-active">Journal</Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="journal-page-main">
         {/* HERO SECTION */}
@@ -114,15 +104,15 @@ export default function JournalPage() {
         {/* ARTICLES GRID */}
         <section className="journal-grid-section">
           {loading ? (
-            <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--muted)', textAlign: 'center', padding: '4rem 0' }}>
+            <p style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--meta-font-size)', color: 'var(--muted)', textAlign: 'center', padding: '4rem 0' }}>
               Loading journal entries…
             </p>
           ) : filteredJournals.length === 0 ? (
-            <div className="journal-empty" style={{ textAlign: 'center', padding: '5rem 0', color: '#888' }}>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', color: '#fff', marginBottom: '0.8rem' }}>
+            <div className="journal-empty" style={{ textAlign: 'center', padding: '5rem 0', color: 'var(--muted)' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 'var(--heading-weight, 500)', color: 'var(--text)', marginBottom: '0.8rem' }}>
                 No articles found in "{activeCategory}".
               </h3>
-              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.9rem' }}>
+              <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.95rem', color: 'var(--muted)' }}>
                 Create or publish articles in the Admin CMS (`/admin`) to display them here.
               </p>
             </div>
@@ -196,19 +186,16 @@ export default function JournalPage() {
             <p>Available for art direction, creative strategy & visual design collaborations.</p>
 
             <a
-              href="mailto:johnymahmud@gmail.com"
+              href={`mailto:${profile?.email || 'johnymahmud@gmail.com'}`}
               className="journal-contact-btn"
             >
-              CONTACT SHAH MAHMUD ↗
+              CONTACT {(profile?.full_name || 'SHAH MAHMUD').toUpperCase()} ↗
             </a>
           </div>
         </section>
       </main>
 
-      <footer>
-        <span>© {new Date().getFullYear()} Shah Mahmud</span>
-        <span>Fine Artist · Art Director · Creative Strategist</span>
-      </footer>
+      <SiteFooter />
 
       {/* SMART MODERN READER MODAL */}
       {selectedPost && (

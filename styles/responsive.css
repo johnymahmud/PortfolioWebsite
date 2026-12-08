@@ -34,7 +34,7 @@
 
 /* Mobile */
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .site-header {
     min-height: 72px;
   }
@@ -59,7 +59,7 @@
     padding: 28px var(--page-padding);
 
     border-bottom: 1px solid var(--line);
-    background: rgba(10, 10, 10, 0.98);
+    background: color-mix(in srgb, var(--bg, #0a0a0a) 97%, transparent);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }

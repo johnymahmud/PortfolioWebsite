@@ -145,11 +145,14 @@ Central event hub for all live notifications delivered to the Admin CMS.
 - `idx_comments_target_status` ON `comments(target_type, target_id, status)`
 - `idx_notifications_unread` ON `admin_notifications(is_read, created_at)`
 
-### RLS Policies (`scripts/supabase-security-rls.sql`):
+### RLS Policies (`scripts/supabase-security-rls.sql` & `scripts/supabase-profile-cv-setup.sql`):
 - **`profiles`:** Users can `SELECT` their own profile; `public.is_admin()` (`SECURITY DEFINER`) verifies `is_admin = true`.
 - **`projects` & `journal_posts`:** Public `SELECT` for published items only. Authenticated Admin only for `INSERT`, `UPDATE`, `PATCH`, `DELETE`.
 - **`reactions`:** Public `INSERT` (rate-limited via API) & `SELECT`; Admin `DELETE`.
 - **`comments`:** Public `INSERT` (`status='pending'`, no `.select()` on anon insert); Public `SELECT` only where `status='approved'`; Admin full read & moderation rights.
 - **`share_logs`:** Public `INSERT`; Admin only `SELECT`/`ALL`.
-- **`admin_notifications`:** Public/System `INSERT` restricted to `type IN ('comment', 'reaction', 'share')`; Authenticated Admin only `SELECT`, `UPDATE` (`is_read`), `DELETE`.
+- **`admin_notifications`:** Public/System `INSERT` restricted to `type IN ('comment', 'reaction', 'share', 'contact')`; Authenticated Admin only `SELECT`, `UPDATE` (`is_read`), `DELETE`.
+- **`site_profile`:** Public `SELECT`; Authenticated Admin only `ALL`.
+- **`contact_messages`:** Public `INSERT` (`status='unread'`); Authenticated Admin only `ALL`.
+- **`work_territories`:** Public `SELECT` where `is_active=true`; Authenticated Admin only `ALL`.
 

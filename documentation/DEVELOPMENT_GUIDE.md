@@ -1,7 +1,7 @@
 # 🛠️ Development & Environment Setup Guide
 
 **Project Directory:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / `f:\Vibecoding\...`)  
-**Current Active Branch:** `main`  
+**Current Active Branch:** `feat/profile-settings-cv-studio`  
 
 ---
 
@@ -58,6 +58,9 @@ When setting up a new Supabase project or verifying tables, run these scripts in
 3. **Security Hardening & Strict RLS Policies:**  
    Execute: [scripts/supabase-security-rls.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-security-rls.sql)  
    *(Enforces `public.is_admin()`, strict table RLS, and admin-only Storage uploads in `portfolio-assets`).*
+4. **Profile, Auto-CV, Contact Inbox & Dynamic Taxonomy:**  
+   Execute: [scripts/supabase-profile-cv-setup.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-profile-cv-setup.sql)  
+   *(Creates `site_profile`, `contact_messages`, `work_territories` with default seeds & Strict RLS).*
 
 ---
 
@@ -74,6 +77,9 @@ All REST endpoints return uniform JSON responses:
 - **Comments:** `GET /api/v1/comments?target_type=...&target_id=...`, `POST /api/v1/comments` (Guest with Honeypot), `PATCH /api/v1/comments` (Approve/Reject), `DELETE /api/v1/comments?id=...`
 - **Shares & Analytics:** `GET /api/v1/analytics/share`, `POST /api/v1/analytics/share`, `GET /api/v1/analytics/overview` (Totals, Platform shares, and Item metrics)
 - **Notifications:** `GET /api/v1/notifications`, `PATCH /api/v1/notifications` (Mark read), `DELETE /api/v1/notifications?id=...`
+- **Profile, CV & Theme:** `GET /api/v1/profile`, `PUT /api/v1/profile`, `PATCH /api/v1/profile`
+- **Contact Inbox:** `GET /api/v1/contact`, `POST /api/v1/contact` (Honeypot protected), `PATCH /api/v1/contact`, `DELETE /api/v1/contact?id=...`
+- **Dynamic Territories:** `GET /api/v1/territories`, `POST /api/v1/territories`, `PATCH /api/v1/territories/:id`, `DELETE /api/v1/territories/:id`
 
 ---
 

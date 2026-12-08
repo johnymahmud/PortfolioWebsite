@@ -60,19 +60,25 @@ graph TD
 PortfolioWebsite/
  ├── app/                                 <-- App Router Presentation & API Layer
  │   ├── layout.js                        <-- Root Shell, Fonts, Global CSS
- │   ├── page.js                          <-- Public Home Portfolio (/ )
- │   ├── work/page.js                     <-- Public Work Archive (/work)
+ │   ├── page.js                          <-- Dynamic Home Portfolio (/)
+ │   ├── about/page.js                    <-- Full Creative Dossier (/about)
+ │   ├── cv/page.js                       <-- Print-Ready Auto-CV (/cv)
+ │   ├── work/page.js                     <-- Dynamic Work Territories Hub (/work)
+ │   │   └── [slug]/page.js               <-- Dynamic Gallery for Any New Territory
  │   ├── atl/page.js                      <-- Public Commercial Portfolio (/atl)
  │   ├── fine-arts/page.js                <-- Public Fine Arts Gallery (/fine-arts)
  │   ├── passion-works/page.js            <-- Public Passion Projects (/passion-works)
  │   ├── professional-works/page.js       <-- Public Campaigns (/professional-works)
  │   ├── journal/page.js                  <-- Public Journal Essays (/journal)
- │   ├── admin/page.js                    <-- Admin Studio (/admin) with Comments Moderation
+ │   ├── admin/page.js                    <-- Auth-Protected Admin Studio (/admin)
  │   └── api/v1/                          <-- Standardized REST API Engine
  │       ├── projects/                    <-- Projects API (GET, POST)
  │       │   └── [id]/                    <-- Project Item API (GET, PUT, PATCH, DELETE)
  │       ├── journals/                    <-- Journals API (GET, POST)
  │       │   └── [slug]/                  <-- Journal Item API (GET, PUT, PATCH, DELETE)
+ │       ├── territories/                 <-- Dynamic Territories & Categories API
+ │       ├── profile/                     <-- Dynamic Identity, Career/CV & Theme API
+ │       ├── contact/                     <-- Contact Form & Inbox API
  │       ├── reactions/                   <-- Reactions API (GET, POST with Rate Limiting)
  │       ├── comments/                    <-- Comments API (GET, POST with Honeypot, PATCH, DELETE)
  │       ├── analytics/                   <-- Engagement Analytics Engine
@@ -80,22 +86,26 @@ PortfolioWebsite/
  │       │   └── overview/                <-- Aggregated Overview & Ranking API (GET)
  │       └── notifications/               <-- Notifications API (GET, PATCH, DELETE)
  ├── components/                          <-- Modular UI Components
- │   ├── admin/                           <-- Admin WYSIWYG & AdminNotificationBell
+ │   ├── admin/                           <-- Admin WYSIWYG, Territories, Inbox & NotificationBell
+ │   │   └── profile/                     <-- Modular Identity, Career/CV, Theme & Security Panels
+ │   ├── context/                         <-- SiteProfileContext (Theme, Font & Profile Provider)
  │   ├── engagement/                      <-- ReactionButton, CommentSection, ShareToolbar
  │   ├── journal/                         <-- Journal Cards & JournalReaderModal
- │   ├── layout/                          <-- Navigation, Header, MobileHeader
+ │   ├── layout/                          <-- Shared SiteHeader, SiteFooter, MobileHeader
  │   └── portfolio/                       <-- Territory Gallery, Filters, ProjectViewerModal
  ├── lib/                                 <-- Core Library & Services
  │   ├── api-helpers.js                   <-- Uniform JSON Response, requireAdmin & IP Hasher
- │   └── supabase/                        <-- Client, Storage Optimizer & Schema-Safe Services
+ │   └── supabase/                        <-- Client, Storage Optimizer, Profile, Territories & Schema Utils
  ├── styles/                              <-- Modular CSS System
- │   ├── base.css, layout.css             <-- Design tokens, grid, reset
+ │   ├── base.css, layout.css             <-- Design tokens, curated theme/font presets, reset
+ │   ├── profile-cv.css                   <-- About dossier & A4 print-ready CV styles
  │   ├── engagement.css                   <-- Reactions, comments, share buttons styling
  │   └── admin/admin.css                  <-- Admin studio, KPI stats & analytics styles
  ├── scripts/                             <-- Database SQL Migration Scripts
  │   ├── supabase-journal-setup.sql       <-- Projects & journals tables setup
  │   ├── supabase-engagement-setup.sql    <-- Reactions, comments, share_logs, notifications
- │   └── supabase-security-rls.sql        <-- Strict RLS, profiles.is_admin & Storage policies
+ │   ├── supabase-security-rls.sql        <-- Strict RLS, profiles.is_admin & Storage policies
+ │   └── supabase-profile-cv-setup.sql    <-- site_profile, contact_messages & work_territories
  └── documentation/                       <-- Memory Brain Kit Suite
 ```
 

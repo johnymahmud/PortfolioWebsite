@@ -1,7 +1,7 @@
 # 🗺️ Project Roadmap & Next Steps
 
 **Project:** Shah Mahmud Portfolio Website  
-**Branch:** `main`  
+**Branch:** `feat/profile-settings-cv-studio`  
 
 ---
 
@@ -42,9 +42,11 @@
 - [ ] Create dynamic Next.js App route `app/journal/[slug]/page.js` to display full individual art essays with rich HTML typography.
 - [ ] Add SEO Open Graph tags for social media sharing.
 
-### 📍 Phase 6: Profile, About & Contact Inbox Editor
-- [ ] Build Profile & About section editor in Admin Dashboard.
-- [ ] Implement Contact Message Inbox backed by Supabase `contact_messages` table.
+### 📍 Phase 6: Profile, Settings, Auto-CV & Dynamic Taxonomy Studio
+- [x] Built **⚙️ Profile & Settings** studio (`Identity`, `Hero Banner`, `Career Timeline`, `Education`, `Skills`, `Recognitions`, `Languages`, `Theme & Font Presets`, and `Account & Security`).
+- [x] Built public **`/about`** creative dossier and **`/cv`** print-ready A4 PDF generator (`@media print` + optional custom PDF upload).
+- [x] Implemented **✉️ Contact Message Inbox** backed by Supabase `contact_messages` table & Realtime notifications.
+- [x] Built **Dynamic Creative Territories & Categories** (`work_territories`, top-of-form inline `+ New`, Territory Manager modal, and dynamic `/work` + `/work/[slug]` routing).
 
 ### 📍 Phase 7: Production Deployment & Domain Setup
 - [ ] Deploy Next.js repository to **Vercel** with automatic GitHub CD pipeline.

@@ -2,17 +2,20 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SITE_CONFIG, NAV_ITEMS } from '@/constants/site';
+import { NAV_ITEMS } from '@/constants/site';
+import { useSiteProfile } from '@/components/context/SiteProfileContext';
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { profile } = useSiteProfile();
+  const socials = profile?.socials || {};
 
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
         <Link href="/" className="brand-logo">
-          <span className="brand-name">{SITE_CONFIG.name}</span>
-          <span className="brand-title">{SITE_CONFIG.role}</span>
+          <span className="brand-name">{profile?.brand_name || 'Shah Mahmud'}</span>
+          <span className="brand-title">{profile?.headline_role}</span>
         </Link>
       </div>
 
@@ -35,15 +38,25 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar-footer">
-        <a href={SITE_CONFIG.cvUrl} target="_blank" rel="noreferrer" className="cv-download-link">
-          Download CV
-        </a>
+        <Link href="/cv" className="cv-download-link">
+          View / Download CV
+        </Link>
         <div className="sidebar-socials">
-          <a href={SITE_CONFIG.socials.linkedin} target="_blank" rel="noreferrer">LN</a>
-          <span>·</span>
-          <a href={SITE_CONFIG.socials.behance} target="_blank" rel="noreferrer">BE</a>
-          <span>·</span>
-          <a href={SITE_CONFIG.socials.instagram} target="_blank" rel="noreferrer">IG</a>
+          {socials.linkedin && (
+            <a href={socials.linkedin} target="_blank" rel="noreferrer">LN</a>
+          )}
+          {socials.behance && (
+            <>
+              <span>·</span>
+              <a href={socials.behance} target="_blank" rel="noreferrer">BE</a>
+            </>
+          )}
+          {socials.instagram && (
+            <>
+              <span>·</span>
+              <a href={socials.instagram} target="_blank" rel="noreferrer">IG</a>
+            </>
+          )}
         </div>
       </div>
     </aside>
