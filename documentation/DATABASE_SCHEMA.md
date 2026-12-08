@@ -124,14 +124,62 @@ Central event hub for all live notifications delivered to the Admin CMS.
 
 ---
 
+### Table 8: `public.site_profile`
+Single-row dynamic configuration table storing CMS identity, hero copy, career/CV data, theme/font presets, and JSONB design tokens (`scripts/supabase-profile-cv-setup.sql`).
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | Primary Key, Default `'default'` | Singleton profile identifier |
+| `brand_name`, `full_name` | `TEXT` | `NOT NULL` | Portfolio display name |
+| `headline_role`, `tagline` | `TEXT` | Optional | Role subtitle & creative philosophy headline |
+| `short_bio`, `objective`, `about_story` | `TEXT` | Optional | Bio & CV career narrative blocks |
+| `email`, `phone`, `location`, `website_url` | `TEXT` | Optional | Contact & CV header metadata |
+| `hero_eyebrow`, `hero_title_line1`, `hero_title_line2`, `hero_title_accent`, `hero_description` | `TEXT` | Optional | Dynamic homepage Hero copy |
+| `hero_banner_url`, `profile_photo_url`, `custom_cv_pdf_url` | `TEXT` | Optional | Storage CDN URLs for hero photo, portrait, and PDF CV |
+| `theme_preset`, `font_preset` | `TEXT` | `NOT NULL` | Active preset IDs (`editorial-dark`, `manrope-unified`, etc.) |
+| `show_availability`, `availability_text` | `BOOLEAN`, `TEXT` | Default `false` | Optional Hero availability status pill |
+| `design_tokens` | `JSONB` | Default `'{}'` | Live font sizes, variable weights, surface/border/hover & font-color tokens |
+| `socials`, `identity_highlights`, `experiences`, `education`, `skills`, `recognitions`, `languages` | `JSONB` | Default `'{}'` / `'[]'` | Structured Identity, Career Timeline, Education, Skills, Awards & Languages |
+| `updated_at` | `TIMESTAMPTZ` | Default `NOW()` | Last update timestamp |
+
+---
+
+### Table 9: `public.contact_messages`
+Stores visitor inquiries submitted via the homepage contact form for review in the Admin Contact Inbox.
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Primary Key, `gen_random_uuid()` | Unique message ID |
+| `name`, `email`, `subject`, `message` | `TEXT` | `NOT NULL` | Sender metadata & inquiry message |
+| `status` | `TEXT` | Default `'unread'` (`unread`, `read`, `archived`) | Inbox triage state |
+| `ip_hash` | `TEXT` | Optional | Salted HMAC-SHA-256 sender hash |
+| `created_at` | `TIMESTAMPTZ` | Default `NOW()` | Submission timestamp |
+
+---
+
+### Table 10: `public.work_territories`
+Stores dynamic Creative Territories (`Fine Arts`, `Professional Works`, `Passion Works`, and admin-created territories) along with their nested categories.
+
+| Column Name | Data Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `UUID` | Primary Key, `gen_random_uuid()` | Territory UUID |
+| `name`, `slug` | `TEXT` | `NOT NULL`, `UNIQUE` | Territory title & dynamic `/work/[slug]` route slug |
+| `kicker`, `eyebrow`, `description` | `TEXT` | Optional | Gallery header metadata |
+| `categories` | `JSONB` | Default `'[]'` | Ordered list of category filters under this territory |
+| `sort_order` | `INT` | Default `1` | Display ordering on `/work` |
+| `is_active` | `BOOLEAN` | Default `true` | Controls public visibility |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | Default `NOW()` | Lifecycle timestamps |
+
+---
+
 ## 📦 2. Storage Bucket Specification
 
-- **Bucket Name:** `portfolio-assets` (`project-covers/`, `journal-covers/`, `journal-inline/`)
+- **Bucket Name:** `portfolio-assets` (`project-covers/`, `project-inline/`, `journal-covers/`, `journal-inline/`, `profile/`, `cv/`)
 - **Public Access:** `true` (Public URL generation enabled)
 - **Allowed Operations:** 
   - `SELECT`: Public access allowed.
   - `INSERT / UPDATE / DELETE`: Restricted to authenticated admin sessions (`public.is_admin()`).
-- **Upload Constraints:** Max 5 MB raster/GIF validation, client-side WebP optimization (no Base64 fallback), and automatic asset cleanup on record deletion.
+- **Upload Constraints:** Max 5 MB raster/GIF validation with client-side WebP optimization (no Base64 fallback), PDF support for `cv/`, and automatic asset cleanup on record deletion.
 
 ---
 

@@ -16,39 +16,28 @@
 
 ---
 
-## 🔮 Upcoming Feature Roadmap
+## 🔮 Implemented Milestones & Upcoming Roadmap
 
-### 📍 Phase 1: Dynamic Journal Detail Routes (`/journal/[slug]`)
-- [ ] Create dynamic Next.js App route `app/journal/[slug]/page.js` to display full individual art essays with rich HTML typography.
-- [ ] Add SEO Open Graph tags for social media sharing.
+### 📍 Phase 1 & 2: Unified 3-Tier Architecture, Auth & Media Hardening
+- [x] **Tier A (Public Frontend):** Clean visitor navigation (`SiteHeader` / `SiteFooter`, zero public admin links).
+- [x] **Tier B (Backend API Engine):** Modular Next.js Route Handlers (`/api/v1/projects`, `/journals`, `/reactions`, `/comments`, `/analytics/*`, `/notifications`, `/profile`, `/contact`, `/territories`) with standardized `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and schema fallbacks.
+- [x] **Tier C (Protected Admin Studio):** `/admin` Supabase Auth gate (Email/Password, Magic Link, Password Change, Logout), `requireAdmin` Bearer JWT verification, and Strict RLS (`scripts/supabase-security-rls.sql`).
+- [x] **Media & Performance Hardening:** Browser WebP compression (max 5 MB), custom Quill Supabase Storage uploader (`journal-inline/`, `project-inline/`), orphan Storage cleanup on delete, and PDF upload support.
 
-### 📍 Phase 2: Unified 3-Tier Architecture & Standard REST APIs (with PATCH)
-- [x] **Tier A (Public Frontend):** Remove public `CMS Admin` link from global navigation header across all pages; convert into hidden/secret access.
-- [x] **Tier B (Backend API Engine):** Implement modular Next.js Route Handlers (`app/api/v1/projects`, `app/api/v1/journals`, `reactions`, `comments`, `analytics`) with standardized `GET`, `POST`, `PUT`, `PATCH`, `DELETE` methods and uniform JSON responses.
-- [x] **Tier C (Protected Admin Studio):** Implemented `/admin` Supabase Auth gate (Email/Password, Magic Link, Password Change, Logout), `requireAdmin` Bearer JWT verification on API routes, and Strict RLS (`scripts/supabase-security-rls.sql`).
-- [x] **Media & Performance Hardening:** Eliminated Base64 image bloat with client-side WebP compression, 5 MB/MIME validation, custom Quill Supabase Storage uploader (`journal-inline/`), orphan Storage cleanup on delete, and journal list column projection with pagination.
+### 📍 Phase 3 & 4: Interactive Engagement, Live Notification Hub & Analytics
+- [x] **Smart Reactions, Guest Comments & Share Tracking:** 1-click Heart reactions with `localStorage` & HMAC-SHA-256 IP-hash rate limiting, Honeypot-protected Guest Comments (pending moderation by default), and Share Analytics (`/api/v1/analytics/overview`).
+- [x] **Realtime Notification Bell & Comment Moderation:** Live Supabase Realtime WebSocket badge alerts + 1-click Approve/Reject/Delete moderation studio.
 
-### 📍 Phase 3: Interactive Engagement System (Like, Comment & Share)
-- [x] **Smart Reactions (Likes):** Implement 1-click frictionless Heart/Clap counter with `localStorage` persistence and IP-hash rate limiting.
-- [x] **Guest Comments Engine:** Guest submission form with Honeypot and Cloudflare Turnstile anti-spam protection; pending by default.
-- [x] **Social Share Tracker:** Web Share API integration with copy link and event logging to `/api/v1/analytics/share`.
+### 📍 Phase 5: Profile, Auto-CV, Dynamic Taxonomy, Behance Studio & Zero-Hardcode Design System
+- [x] **Profile, Career & Auto-CV Studio:** Full CMS configuration (`Identity`, `Hero Banner`, `Availability Pill`, `Career Timeline`, `Education`, `Skills`, `Recognitions`, `Languages`, `Account & Security` JSON Blueprint import/export) + public `/about` & print-ready A4 `/cv` PDF pages.
+- [x] **Dynamic Creative Territories & Categories:** `work_territories` management (`TerritoryManagerPanel`), inline `+ New` quick-add inside Project Studio, and dynamic `/work` + `/work/[slug]` routes.
+- [x] **Contact Inbox:** Homepage form stored in `contact_messages` with live Realtime notifications & Admin Inbox triage.
+- [x] **Admin Studio UX & Behance-Style Project Composer:** Sticky 3-group compact sidebar (`All Works` + quick-action `＋ Add New Project`), URL `?tab=` sync, scoped KPIs, and two-column full-view Behance project canvas (`Esc` close + sticky Publish/Draft topbar).
+- [x] **Zero-Hardcode Single Variable Font & Design Token Engine:** Unified Single Variable Font presets (`Manrope Unified`, `Plus Jakarta Sans`, `Inter`, `DM Sans`, plus optional serif pair), CMS weight/size sliders, explicit Font Color Scopes (`--heading-color`, `--text`, `--body-color`, `--muted` + Crisp White shortcut), and full surface/border/hover/button token overrides (`site_profile.design_tokens`).
 
-### 📍 Phase 4: Admin Live Notification Hub & Engagement Analytics
-- [x] **Realtime Notification Bell:** Supabase Realtime WebSocket subscription for instant notification badges on new comments, likes, and shares.
-- [x] **Comment Moderation Studio:** One-click Approve/Reject interface in `/admin` with instant live publishing.
-- [x] **Visitor Engagement & Analytics Hub:** Top KPI stats cards, inline per-work metric pills (`❤️`, `💬`, `🔗`), and Content Performance leaderboard displaying most liked and shared projects and essays via `/api/v1/analytics/overview`.
-
-### 📍 Phase 5: Dynamic Journal Detail Routes (`/journal/[slug]`)
-- [ ] Create dynamic Next.js App route `app/journal/[slug]/page.js` to display full individual art essays with rich HTML typography.
-- [ ] Add SEO Open Graph tags for social media sharing.
-
-### 📍 Phase 6: Profile, Settings, Auto-CV & Dynamic Taxonomy Studio
-- [x] Built **⚙️ Profile & Settings** studio (`Identity`, `Hero Banner`, `Career Timeline`, `Education`, `Skills`, `Recognitions`, `Languages`, `Theme & Font Presets`, and `Account & Security`).
-- [x] Built public **`/about`** creative dossier and **`/cv`** print-ready A4 PDF generator (`@media print` + optional custom PDF upload).
-- [x] Implemented **✉️ Contact Message Inbox** backed by Supabase `contact_messages` table & Realtime notifications.
-- [x] Built **Dynamic Creative Territories & Categories** (`work_territories`, top-of-form inline `+ New`, Territory Manager modal, and dynamic `/work` + `/work/[slug]` routing).
-
-### 📍 Phase 7: Production Deployment & Domain Setup
-- [ ] Deploy Next.js repository to **Vercel** with automatic GitHub CD pipeline.
-- [ ] Configure custom domain and SSL certificate.
+### 📍 Phase 6 (Upcoming): Homepage Showcase, Essay Routes & Production Launch
+- [ ] **Homepage Featured Works & Journals Showcase (Deferred):** Curated featured project cards & latest essays preview on `/` (with CMS toggles).
+- [ ] **Dynamic Journal Detail Routes (`/journal/[slug]`):** Individual SEO-friendly essay route with Open Graph tags.
+- [ ] **Cloudflare Turnstile Production Keys:** Configure live `NEXT_PUBLIC_TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY` for public comment/contact forms.
+- [ ] **Production Hosting (Vercel + Custom Domain):** Deploy `main` to Vercel with production environment variables and DNS SSL.
 

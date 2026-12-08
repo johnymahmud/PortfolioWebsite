@@ -1,8 +1,8 @@
 # 🤖 AI Agent Vibecoding Protocol & Workflow Guidelines
 
 **Target Agent:** Antigravity / Gemini / AI Pair Programmers  
-**Scope:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / `f:\Vibecoding\...`)  
-**Current Active Branch:** `main`  
+**Scope:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / branch-based multi-module architecture)  
+**Active Feature Branch:** `feat/profile-settings-cv-studio` (merge target: `main`)  
 
 ---
 

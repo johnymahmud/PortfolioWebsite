@@ -11,8 +11,9 @@
 ```mermaid
 graph TD
     subgraph TierA [Tier A: Public Presentation Layer]
-        PublicNav[Public Site Header - Zero Admin Links]
-        PublicPages[app/page.js, /work, /atl, /fine-arts, /journal]
+        PublicNav[SiteHeader & SiteFooter - Zero Admin Links]
+        PublicPages["app/page.js, /work, /work/[slug], /about, /cv, /journal"]
+        ProfileCtx[SiteProfileContext: Dynamic Theme, Font & Design Tokens]
         EngagementUI[components/engagement: ReactionButton, CommentSection, ShareToolbar]
         Modals[ProjectViewerModal, JournalReaderModal]
     end
@@ -20,32 +21,36 @@ graph TD
     subgraph TierB [Tier B: REST API Layer - /api/v1]
         ProjectsAPI[app/api/v1/projects & /id: GET, POST, PUT, PATCH, DELETE]
         JournalsAPI[app/api/v1/journals & /slug: GET, POST, PUT, PATCH, DELETE]
-        EngagementAPI[app/api/v1/reactions, /comments, /analytics/share]
+        ProfileTaxAPI[app/api/v1/profile, /territories, /contact]
+        EngagementAPI[app/api/v1/reactions, /comments, /analytics/*]
         NotifAPI[app/api/v1/notifications: GET, PATCH, DELETE]
-        ApiHelpers[lib/api-helpers.js: Response Formatter & Salted IP Hasher]
+        ApiHelpers[lib/api-helpers.js: Response Formatter, requireAdmin & Salted IP Hasher]
     end
 
     subgraph TierC [Tier C: Protected Admin Studio]
-        AdminApp[app/admin/page.js: Projects & Journal Studio]
-        ModerationStudio[Admin Comments Moderation: Approve / Reject / Delete]
+        AdminApp[app/admin/page.js: Sticky 3-Group Sidebar, All Works & Full-View Behance Studio]
+        StudioPanels[ProfileSectionShell, TerritoryManagerPanel, ContactInboxPanel, Moderation]
         NotifBell[components/admin/AdminNotificationBell: Realtime WebSocket Alert]
     end
 
     subgraph CloudBaaS [Cloud BaaS: Supabase PostgreSQL & Storage]
-        PostgreSQL[(PostgreSQL: 7 Tables with RLS & Indexes)]
+        PostgreSQL[(PostgreSQL: 10 Tables with Strict RLS & Indexes)]
         StorageBucket[Supabase Storage: portfolio-assets]
         RealtimeEngine[Supabase Realtime WebSocket Channel]
     end
 
+    ProfileCtx --> PublicPages
     PublicPages --> Modals
     Modals --> EngagementUI
     EngagementUI -->|HTTP POST/GET| EngagementAPI
     PublicPages -->|HTTP GET| ProjectsAPI
     PublicPages -->|HTTP GET| JournalsAPI
+    PublicPages -->|HTTP GET/POST| ProfileTaxAPI
 
     AdminApp --> ProjectsAPI
     AdminApp --> JournalsAPI
-    ModerationStudio --> EngagementAPI
+    StudioPanels --> ProfileTaxAPI
+    StudioPanels --> EngagementAPI
     NotifBell -->|Realtime WS| RealtimeEngine
 
     TierB --> PostgreSQL
@@ -91,16 +96,17 @@ PortfolioWebsite/
  │   ├── context/                         <-- SiteProfileContext (Theme, Font & Profile Provider)
  │   ├── engagement/                      <-- ReactionButton, CommentSection, ShareToolbar
  │   ├── journal/                         <-- Journal Cards & JournalReaderModal
- │   ├── layout/                          <-- Shared SiteHeader, SiteFooter, MobileHeader
+ │   ├── layout/                          <-- Shared SiteHeader, SiteFooter & Sidebar
  │   └── portfolio/                       <-- Territory Gallery, Filters, ProjectViewerModal
  ├── lib/                                 <-- Core Library & Services
  │   ├── api-helpers.js                   <-- Uniform JSON Response, requireAdmin & IP Hasher
  │   └── supabase/                        <-- Client, Storage Optimizer, Profile, Territories & Schema Utils
  ├── styles/                              <-- Modular CSS System
- │   ├── base.css, layout.css             <-- Design tokens, curated theme/font presets, reset
+ │   ├── base.css, layout.css             <-- Master CSS tokens, Single Variable Font presets, reset
+ │   ├── modules/                         <-- buttons, header, hero, identity, journey, contact, footer, work-gallery, project-viewer
  │   ├── profile-cv.css                   <-- About dossier & A4 print-ready CV styles
  │   ├── engagement.css                   <-- Reactions, comments, share buttons styling
- │   └── admin/admin.css                  <-- Admin studio, KPI stats & analytics styles
+ │   └── admin/                           <-- Admin studio, sticky sidebar, KPI stats & Behance full-view studio styles
  ├── scripts/                             <-- Database SQL Migration Scripts
  │   ├── supabase-journal-setup.sql       <-- Projects & journals tables setup
  │   ├── supabase-engagement-setup.sql    <-- Reactions, comments, share_logs, notifications

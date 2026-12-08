@@ -63,4 +63,4 @@ Variable Google Fonts (`Manrope`, `Plus Jakarta Sans`, `Inter`, `DM Sans`, plus 
 - **`styles/journal-public.css`:** Art journal typography and reading modal.
 - **`styles/engagement.css`:** Reactions, guest comments, and share toolbar styles.
 - **`styles/profile-cv.css`:** Public `/about` dossier and print-ready `/cv` A4 layout.
-- **`styles/admin/`:** Protected Admin Studio dark UI, sticky sidebar, and WYSIWYG editor styles.
+- **`styles/admin/`:** Protected Admin Studio dark UI (`admin.css`, `modal.css`, `dashboard.css`, `journal.css` including sticky 3-group sidebar, `+ Add New Project` sidebar quick-action, and `.project-studio-*` Behance-style full-view two-column project composer styles).
