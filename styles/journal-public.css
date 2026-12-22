@@ -12,34 +12,35 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 6rem 2rem 3rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--line);
 }
 
 .section-subtitle {
-  font-family: "DM Mono", monospace;
-  font-size: 0.78rem;
+  font-family: var(--font-body);
+  font-size: var(--eyebrow-font-size, 13px);
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--muted, #9a9994);
+  color: var(--muted);
   display: block;
   margin-bottom: 1rem;
 }
 
 .journal-hero-title {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(3rem, 6vw, 4.5rem);
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: calc(clamp(2.8rem, 5.5vw, 4.4rem) * var(--heading-scale, 1));
+  font-weight: var(--heading-weight, 500);
   line-height: 1.05;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--heading-color, var(--text));
   margin-bottom: 1.2rem;
 }
 
 .journal-hero-description {
-  font-family: "Manrope", sans-serif;
-  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.4vw, var(--body-font-size, 1.2rem));
   line-height: 1.6;
-  color: #9a9994;
+  color: var(--body-color, var(--muted));
   max-width: 720px;
 }
 
@@ -57,28 +58,29 @@
 }
 
 .journal-filter-pill {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #c5c5c0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
   padding: 0.55rem 1.25rem;
   border-radius: 100px;
-  font-family: "DM Mono", monospace;
-  font-size: 0.78rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .journal-filter-pill:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--hover-bg, var(--surface-soft));
+  color: var(--hover-color, var(--text));
+  border-color: var(--text);
 }
 
 .journal-filter-pill.is-active {
-  background: #ffffff;
-  color: #0a0a0a;
-  border-color: #ffffff;
+  background: var(--button-bg, var(--text));
+  color: var(--button-text, var(--bg));
+  border-color: var(--button-bg, var(--text));
   font-weight: 600;
 }
 
@@ -97,28 +99,29 @@
 
 /* Journal Article Card (Matching Image 1) */
 .journal-card {
-  background: #111111;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
   cursor: pointer;
 }
 
 .journal-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(255, 255, 255, 0.28);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+  border-color: var(--text);
+  background: var(--hover-bg, var(--surface-soft));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
 .journal-card-media {
   width: 100%;
   height: 220px;
   overflow: hidden;
-  background: #171717;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .journal-card-media img {
@@ -139,10 +142,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1c1c20 0%, #0e0e11 100%);
-  color: rgba(255, 255, 255, 0.35);
-  font-family: "DM Mono", monospace;
-  font-size: 0.8rem;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -162,37 +166,38 @@
 }
 
 .journal-card-tag {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f3f1eb;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--text);
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
-  font-family: "DM Mono", monospace;
-  font-size: 0.68rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12px);
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .journal-card-date {
-  font-family: "DM Mono", monospace;
-  font-size: 0.75rem;
-  color: #888888;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  color: var(--muted);
 }
 
 .journal-card-title {
-  font-family: "Noto Serif Bengali", "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: var(--heading-weight, 600);
   line-height: 1.35;
-  color: #ffffff;
+  color: var(--heading-color, var(--text));
   margin-bottom: 0.85rem;
 }
 
 .journal-card-excerpt {
-  font-family: "Noto Sans Bengali", "Manrope", sans-serif;
+  font-family: var(--font-body);
   font-size: 0.92rem;
   line-height: 1.6;
-  color: #a0a09c;
+  color: var(--body-color, var(--muted));
   margin-bottom: 1.4rem;
   flex-grow: 1;
   display: -webkit-box;
@@ -202,10 +207,11 @@
 }
 
 .journal-card-link {
-  font-family: "DM Mono", monospace;
-  font-size: 0.78rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   letter-spacing: 0.06em;
-  color: #ffffff;
+  color: var(--text);
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -213,29 +219,30 @@
 }
 
 .journal-card:hover .journal-card-link {
+  color: var(--hover-color, var(--accent));
   text-decoration: underline;
 }
 
-/* Get in Touch CTA Section (Matching Image 1) */
+/* Get in Touch CTA Section */
 .journal-contact-section {
   max-width: 1200px;
   margin: 6rem auto 0;
   padding: 4rem 2rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
 }
 
 .journal-contact-inner h2 {
-  font-family: "Playfair Display", Georgia, serif;
+  font-family: var(--font-display);
   font-size: 2.2rem;
-  font-weight: 500;
-  color: #ffffff;
+  font-weight: var(--heading-weight, 500);
+  color: var(--text);
   margin-bottom: 0.6rem;
 }
 
 .journal-contact-inner p {
-  font-family: "Manrope", sans-serif;
-  font-size: 1rem;
-  color: #9a9994;
+  font-family: var(--font-body);
+  font-size: var(--body-font-size, 16px);
+  color: var(--muted);
   margin-bottom: 1.8rem;
 }
 
@@ -243,20 +250,21 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #ffffff;
-  color: #0a0a0a;
+  background: var(--button-bg, var(--text));
+  color: var(--button-text, var(--bg));
   padding: 0.75rem 1.6rem;
   border-radius: 100px;
-  font-family: "DM Mono", monospace;
-  font-size: 0.78rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transition: opacity 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
 
 .journal-contact-btn:hover {
-  opacity: 0.9;
+  background: var(--button-hover-bg, var(--accent));
+  color: var(--button-hover-text, #ffffff);
 }
 
 /* =========================================================
@@ -279,7 +287,7 @@ body.journal-reader-open {
 .journal-reader-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 10, 0.94);
+  background: color-mix(in srgb, var(--bg, #0a0a0a) 95%, transparent);
   backdrop-filter: blur(20px);
 }
 
@@ -290,7 +298,7 @@ body.journal-reader-open {
   height: 100vh;
   overflow-y: auto;
   scroll-behavior: smooth;
-  color: #f3f1eb;
+  color: var(--text);
 }
 
 .journal-reader-progress {
@@ -298,7 +306,7 @@ body.journal-reader-open {
   top: 0;
   left: 0;
   height: 3px;
-  background: #ffffff;
+  background: var(--accent);
   z-index: 30;
   transition: width 0.1s ease-out;
 }
@@ -311,22 +319,22 @@ body.journal-reader-open {
   justify-content: space-between;
   align-items: center;
   padding: 1.2rem clamp(1.5rem, 5vw, 4rem);
-  background: rgba(10, 10, 10, 0.85);
+  background: color-mix(in srgb, var(--bg, #0a0a0a) 88%, transparent);
   backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--line);
 }
 
 .journal-reader-header-meta {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-family: "DM Mono", monospace;
-  font-size: 0.75rem;
-  color: #9a9994;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  color: var(--muted);
 }
 
 .journal-reader-tag {
-  color: #ffffff;
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -341,26 +349,28 @@ body.journal-reader-open {
 }
 
 .journal-reader-action-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
   padding: 0.4rem 1rem;
   border-radius: 100px;
-  font-family: "DM Mono", monospace;
-  font-size: 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .journal-reader-action-btn:hover {
-  background: #ffffff;
-  color: #000000;
+  background: var(--button-hover-bg, var(--button-bg));
+  color: var(--button-hover-text, var(--button-text));
+  border-color: var(--button-hover-bg, var(--button-bg));
 }
 
 .journal-reader-close-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -373,8 +383,9 @@ body.journal-reader-open {
 }
 
 .journal-reader-close-btn:hover {
-  background: #ffffff;
-  color: #000000;
+  background: var(--button-hover-bg, var(--button-bg));
+  color: var(--button-hover-text, var(--button-text));
+  border-color: var(--button-hover-bg, var(--button-bg));
   transform: rotate(90deg);
 }
 
@@ -386,12 +397,12 @@ body.journal-reader-open {
 }
 
 .journal-reader-title {
-  font-family: "Noto Serif Bengali", "Playfair Display", Georgia, serif;
-  font-size: clamp(2.2rem, 5vw, 3.8rem);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: calc(clamp(2.2rem, 5vw, 3.8rem) * var(--heading-scale, 1));
+  font-weight: var(--heading-weight, 700);
   line-height: 1.18;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--text);
   margin-bottom: 2rem;
 }
 
@@ -400,7 +411,7 @@ body.journal-reader-open {
   align-items: center;
   gap: 1rem;
   padding-bottom: 2.2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--line);
   margin-bottom: 2.5rem;
 }
 
@@ -410,7 +421,7 @@ body.journal-reader-open {
   border-radius: 50%;
   background: var(--accent, #ff3b30);
   color: #ffffff;
-  font-family: "DM Mono", monospace;
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 0.9rem;
   display: flex;
@@ -419,17 +430,17 @@ body.journal-reader-open {
 }
 
 .author-name {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.95rem;
-  color: #ffffff;
+  color: var(--text);
   margin: 0;
 }
 
 .author-role {
-  font-family: "DM Mono", monospace;
-  font-size: 0.72rem;
-  color: #9a9994;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12px);
+  color: var(--muted);
   margin: 0.2rem 0 0;
 }
 
@@ -437,8 +448,8 @@ body.journal-reader-open {
   margin: 0 0 2.5rem;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 
 .journal-reader-hero-media img {
@@ -449,10 +460,11 @@ body.journal-reader-open {
 }
 
 .journal-reader-lead {
-  font-family: "Noto Sans Bengali", "Manrope", sans-serif;
-  font-size: 1.2rem;
+  font-family: var(--font-body);
+  font-size: clamp(1.08rem, 1.4vw, 1.24rem);
   line-height: 1.7;
-  color: #e2e0d8;
+  color: var(--text);
+  opacity: 0.92;
   font-weight: 500;
   margin-bottom: 2.2rem;
   padding-left: 1.2rem;
@@ -460,18 +472,19 @@ body.journal-reader-open {
 }
 
 .journal-reader-content {
-  font-family: "Noto Sans Bengali", "Manrope", sans-serif;
-  font-size: 1.1rem;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.15vw, var(--body-font-size, 1.1rem));
   line-height: 1.85;
-  color: #d1cfc7;
+  color: var(--text);
+  opacity: 0.88;
 }
 
 .journal-reader-content h2,
 .journal-reader-content h3 {
-  font-family: "Noto Serif Bengali", "Playfair Display", Georgia, serif;
-  color: #ffffff;
+  font-family: var(--font-display);
+  color: var(--text);
   margin: 2.5rem 0 1rem;
-  font-weight: 600;
+  font-weight: var(--heading-weight, 600);
 }
 
 .journal-reader-content h2 {
@@ -489,12 +502,12 @@ body.journal-reader-open {
 }
 
 .journal-reader-content blockquote {
-  border-left: 3px solid #ffffff;
+  border-left: 3px solid var(--accent);
   padding: 0.8rem 0 0.8rem 1.5rem;
   margin: 2rem 0;
   font-style: italic;
-  color: #f3f1eb;
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  background: var(--surface);
   border-radius: 0 8px 8px 0;
 }
 
@@ -507,7 +520,7 @@ body.journal-reader-open {
 .journal-reader-footer {
   margin-top: 4.5rem;
   padding-top: 2.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .journal-reader-footer-inner {
@@ -519,8 +532,8 @@ body.journal-reader-open {
 }
 
 .footer-tagline {
-  font-family: "DM Mono", monospace;
-  font-size: 0.8rem;
-  color: #9a9994;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  color: var(--muted);
   margin: 0;
 }

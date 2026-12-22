@@ -9,31 +9,31 @@
 
 .identity-intro {
   max-width: 720px;
-  margin: clamp(36px, 5vw, 70px) 0 0;
-  color: var(--muted);
+  margin: clamp(24px, 3vw, 44px) 0 0;
+  color: var(--body-color, var(--muted));
   font-size: clamp(16px, 1.2vw, 19px);
-  line-height: 1.8;
+  line-height: 1.75;
 }
 
 .identity-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: clamp(55px, 7vw, 95px);
+  margin-top: clamp(32px, 4.5vw, 56px);
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
 
 .identity-grid > * {
-  min-height: 220px;
+  min-height: 0;
 }
 
 .identity-card {
-  min-height: 150px;
-  padding: 24px;
+  min-height: 0;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 30px;
+  justify-content: flex-start;
+  gap: 10px;
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   transition:
@@ -42,20 +42,23 @@
 }
 
 .identity-card:hover {
-  background: var(--surface-soft);
+  background: var(--hover-bg, var(--surface-soft));
+  color: var(--hover-color, var(--text));
 }
 
 .identity-card span {
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .identity-card strong {
+  color: var(--heading-color, var(--text));
   font-size: clamp(20px, 2vw, 30px);
-  font-weight: 500;
+  font-weight: var(--heading-weight, 500);
   line-height: 1.15;
   letter-spacing: -0.035em;
 }

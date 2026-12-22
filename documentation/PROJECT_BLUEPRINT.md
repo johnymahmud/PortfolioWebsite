@@ -3,13 +3,13 @@
 **Project Title:** Shah Mahmud Portfolio Website & Creative Platform  
 **Owner:** Shah Mahmud (Multidisciplinary Visual Artist, Art Director & Creative Strategist)  
 **Repository:** `PortfolioWebsite`  
-**Current Active Branch:** `main`  
+**Current Active Branch:** `feat/profile-settings-cv-studio` (syncing cleanly to `main`)  
 
 ---
 
 ## 🎨 1. Vision & Objective
 
-The primary objective of this project is to build an international-grade, visually stunning, high-performance portfolio and art journal website for **Shah Mahmud**. The site showcases a diverse body of creative work spanning Fine Arts, Commercial Campaigns, Above The Line (ATL) advertising, Photography, and Literature, accompanied by an interactive visitor engagement pipeline and real-time administrative studio.
+The primary objective of this project is to build an international-grade, visually stunning, multi-modular decoupled portfolio and CMS platform for **Shah Mahmud**. The site showcases a diverse body of creative work spanning Fine Arts, Commercial Campaigns, Above The Line (ATL) advertising, Photography, and Literature, paired with a dynamic Career/Auto-CV system, live CMS Theme & Typography controls, an interactive visitor engagement pipeline, and a Behance-style Admin Studio.
 
 ---
 
@@ -18,52 +18,44 @@ The primary objective of this project is to build an international-grade, visual
 - **Art Collectors & Galleries:** Looking for fine arts, watercolors, sketches, and experimental art.
 - **Advertising Agencies & Clients:** Seeking an experienced Art Director for ATL/BTL campaigns, brand identity, and commercial projects.
 - **Readers & Art Enthusiasts:** Interested in reading art criticism, folk art essays, and creative journals.
-- **Engaged Visitors & Peers:** Participating via constructive comments, appreciations (likes), and social sharing.
+- **Engaged Visitors & Peers:** Participating via constructive comments, appreciations (likes), social sharing, and direct contact inquiries.
 
 ---
 
 ## 🌟 3. Key Core Modules
 
-1. **Territory Portfolio Showcase (`/`, `/work`, `/atl`, `/fine-arts`, `/passion-works`, `/professional-works`):**
-   - Dynamic category filtering across creative territories.
-   - High-resolution image gallery grid with interactive modal previews.
-   - Integration with Behance, YouTube video embeds, and client briefs.
-   - Fully isolated public navigation with zero admin clutter.
+1. **Dynamic Territory Portfolio Showcase (`/`, `/work`, `/work/[slug]`, `/atl`, `/fine-arts`, `/passion-works`, `/professional-works`):**
+   - Dynamic territories and category filtering managed via `work_territories`.
+   - High-resolution gallery cards with Behance-style full-screen case study viewer (`ProjectViewerModal`), video embeds, and external links.
+   - Clean public navigation (`SiteHeader` / `SiteFooter`) with zero admin clutter.
 
-2. **Art & Design Journal (`/journal`):**
+2. **Dynamic Identity, Career Dossier & Auto-CV (`/about`, `/cv`):**
+   - All Identity highlights, Hero copy, Availability badge, Career Timeline, Education, Skills, Recognitions, and Languages loaded dynamically from `site_profile`.
+   - Print-ready 1–2 page A4 CV generator (`/cv`) with `@media print` styling and optional custom PDF upload.
+
+3. **Art & Design Journal (`/journal`):**
    - Rich-text blogging engine reading from Supabase `journal_posts`.
-   - Rich typography optimized for Bengali (`Noto Serif Bengali`, `Noto Sans Bengali`) and English (`Playfair Display`, `Manrope`).
+   - Optimized typography for Bengali (`Noto Sans Bengali`, `Noto Serif Bengali`) and variable English families (`Manrope`, `Plus Jakarta Sans`, `Inter`, `DM Sans`).
    - Integrated full-screen article reader modal with scroll progress and sharing.
 
-3. **Visitor Engagement Engine (Likes, Comments & Shares):**
-   - **Reactions (Likes):** 1-click animated Heart counter with `localStorage` persistent state and privacy-safe HMAC-SHA-256 IP/User-Agent rate-limiting.
-   - **Guest Comments:** Frictionless guest submission (Name, optional Email, Message) backed by a 4-layer defense pipeline.
-   - **Social Share Tracking:** Quick sharing to WhatsApp, LinkedIn, Facebook, and Copy Link with analytics event logging.
+4. **Visitor Engagement & Contact Pipeline:**
+   - **Reactions (Likes):** 1-click animated Heart counter with `localStorage` persistence and privacy-safe HMAC-SHA-256 IP/User-Agent rate-limiting.
+   - **Guest Comments:** Frictionless guest submission backed by a 4-layer defense pipeline (Honeypot trap, IP hash rate-limiting, Turnstile readiness, pending moderation).
+   - **Social Share Tracking & Contact Inbox:** Multi-channel sharing logged to `share_logs`, plus Honeypot-protected contact form routed to Admin Inbox (`contact_messages`).
 
-   #### 🛡️ Multi-Layer Anti-Bot & Visitor Protection Pipeline:
-   - **• Honeypot Anti-Bot Trap:** Hidden form field (`website`) that catches automated bot submissions and silently neutralizes them without human friction.
-   - **• IP/User-Agent Hash Rate-Limiting:** Privacy-safe salted SHA-256 hash enforcing a strict maximum of 5 reactions/actions per item per 24 hours (GDPR/CCPA compliant, zero raw IP stored).
-   - **• Cloudflare Turnstile (Smart Bot Defense):** Invisible, privacy-first bot mitigation keeping automated scrapers and spam engines out without annoying CAPTCHA puzzle images.
-   - **• Admin Moderation Shield:** Default `status='pending'` ensures no comment is ever published live on the website until approved in the Admin Studio.
+5. **Standardized REST API Engine (`/api/v1/...`):**
+   - Uniform JSON response structure across all endpoints (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) with `requireAdmin` Bearer JWT protection and graceful schema fallbacks.
 
-4. **Standardized REST API Engine (`/api/v1/...`):**
-   - Uniform JSON response structure across all endpoints (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`).
-   - Partial resource updating support via `PATCH` method.
-   - Graceful schema fallbacks for unmigrated database tables.
-   - Dedicated Analytics aggregation endpoint (`/api/v1/analytics/overview`) serving platform share counts, engagement totals, and per-item metrics.
-
-5. **Admin Content Management Studio (`/admin`):**
-   - Direct file uploads to Supabase Storage bucket `portfolio-assets`.
-   - Full CRUD operations for portfolio projects and journal essays with `react-quill-new` WYSIWYG editor.
-   - Dedicated **Comments Moderation Studio** allowing 1-click Approve & Publish, Reject, and Delete.
-   - **Live Notification Hub** with topbar bell icon and Supabase Realtime WebSocket unread badge counters.
-   - **Visitor Engagement & Analytics Hub:** Top KPI stats cards (Total Likes, Comments & Pending Review, Total Shares, Total Works), per-item inline metric pills (`❤️ Likes`, `💬 Comments`, `🔗 Shares`), and a Content Performance Ranking leaderboard.
+6. **Admin Content Management & Behance-Style Studio (`/admin`):**
+   - Sticky 3-group compact sidebar (`All Works`, `＋ Add New Project` quick-action, `Journal`, `Territories & Categories`, `Comments Moderation`, `Engagement Analytics`, `Contact Inbox`, `Identity, Hero & Contact`, `Career, Education & CV`, `Theme & Typography`, `Account & Security`).
+   - **Behance-Style Full-View Project Studio:** Two-column full-screen workspace (`Project Title`, `Cover Artwork`, `RichTextEditor` multi-image case study canvas on the left; sticky Taxonomy, Metadata, Links & Visibility inspector on the right; sticky top action bar with Draft/Publish controls).
+   - **Zero-Hardcode Theme & Typography Studio:** Single Variable Font presets, typography scale/weight controls, explicit Font Color Scopes (`--heading-color`, `--text`, `--body-color`, `--muted` with quick Crisp White `#ffffff` option), and full custom surface/border/hover/button color overrides.
 
 ---
 
 ## 💎 4. Aesthetic & Experience Guidelines
 
-- **Theme:** Sleek, modern dark mode (`#09090b` background) with high-contrast typography and subtle borders.
-- **User Experience (UX):** Single-page application feel with instant route transitions and zero page reloads.
-- **Responsiveness:** Fluid grid scaling from mobile displays to ultra-wide desktop monitors.
-- **Security & Privacy:** Public forms protected against spam without friction; zero raw IP addresses stored; full moderation control over published user content.
+- **Theme Architecture:** Dynamic CMS-controlled themes (`editorial-dark`, `warm-obsidian`, `gallery-light`) plus live JSONB `design_tokens` customization across all public pages, while keeping `/admin` in dedicated high-contrast dark mode and `/cv` print paper crisp white.
+- **Typography Architecture:** Single Variable Font per theme (`Manrope Unified` default) achieving clear editorial hierarchy purely via variable font weights and CMS-controlled font scales.
+- **User Experience (UX):** Instant route transitions, sticky studio controls, URL-synced `?tab=` navigation, and responsive adaptation from mobile to widescreen monitors.
+- **Security & Privacy:** Strict RLS (`public.is_admin()`), Bearer JWT enforcement, zero raw IPs stored, and WebP-optimized asset uploads in `portfolio-assets`.

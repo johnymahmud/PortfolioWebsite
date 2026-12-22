@@ -1,26 +1,29 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import MobileHeader from '@/components/layout/MobileHeader';
-import { SITE_CONFIG } from '@/constants/site';
+import SiteHeader from '@/components/layout/SiteHeader';
+import SiteFooter from '@/components/layout/SiteFooter';
+import {
+  DEFAULT_TERRITORIES,
+  fetchTerritories,
+  getTerritoryHref,
+} from '@/lib/supabase/territories';
 
 export default function WorkPage() {
+  const [territories, setTerritories] = useState(DEFAULT_TERRITORIES);
+
+  useEffect(() => {
+    fetchTerritories({ activeOnly: true })
+      .then((list) => {
+        if (list && list.length > 0) setTerritories(list);
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <>
-      <MobileHeader />
-
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="Shah Mahmud home">
-          {SITE_CONFIG.name.toUpperCase()}<span>•</span>
-        </Link>
-
-        <nav className="site-nav" aria-label="Primary navigation">
-          <Link href="/">Home</Link>
-          <Link href="/work" className="is-active">See My Work</Link>
-          <Link href="/journal">Journal</Link>
-          <a href="/#contact">Contact</a>
-        </nav>
-      </header>
+      <SiteHeader activeSection="work" />
 
       <main className="work-page">
         {/* Work Hero */}
@@ -38,91 +41,53 @@ export default function WorkPage() {
           </div>
         </section>
 
-        {/* Main Work Categories */}
+        {/* Main Work Categories (Dynamic Creative Territories) */}
         <section className="work-categories" aria-labelledby="work-categories-title">
           <div className="work-categories-inner">
             <div className="work-section-heading">
               <p className="work-section-label">Creative Territories</p>
 
               <h2 className="work-section-copy" id="work-categories-title">
-                Three connected worlds shaped by observation, strategy,
+                {territories.length === 3 ? 'Three connected worlds' : 'Connected creative worlds'} shaped by observation, strategy,
                 imagination and human experience.
               </h2>
             </div>
 
             <div className="work-card-list">
-              {/* Fine Arts */}
-              <Link className="work-card" href="/fine-arts">
-                <span className="work-card-number">01</span>
+              {territories.map((territory, idx) => (
+                <Link
+                  key={territory.id || territory.slug}
+                  className="work-card"
+                  href={getTerritoryHref(territory)}
+                >
+                  <span className="work-card-number">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
 
-                <div className="work-card-content">
-                  <span className="work-card-kicker">Artistic Practice</span>
+                  <div className="work-card-content">
+                    <span className="work-card-kicker">
+                      {territory.kicker || 'Creative Territory'}
+                    </span>
 
-                  <h3 className="work-card-title">Fine Arts</h3>
+                    <h3 className="work-card-title">{territory.name}</h3>
 
-                  <p className="work-card-description">
-                    Selected personal works developed through observation,
-                    emotion, material exploration and visual interpretation.
-                  </p>
+                    <p className="work-card-description">
+                      {territory.description ||
+                        `Selected works and curated explorations under ${territory.name}.`}
+                    </p>
 
-                  <div className="work-card-tags" aria-label="Fine Arts categories">
-                    <span>Watercolor</span>
-                    <span>Sketch</span>
-                    <span>Drawing</span>
+                    {(territory.categories || []).length > 0 && (
+                      <div className="work-card-tags" aria-label={`${territory.name} categories`}>
+                        {(territory.categories || []).slice(0, 5).map((cat) => (
+                          <span key={cat}>{cat}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                <span className="work-card-arrow" aria-hidden="true">↗</span>
-              </Link>
-
-              {/* Professional Works */}
-              <Link className="work-card" href="/professional-works">
-                <span className="work-card-number">02</span>
-
-                <div className="work-card-content">
-                  <span className="work-card-kicker">Art Direction & Strategy</span>
-
-                  <h3 className="work-card-title">Professional Works</h3>
-
-                  <p className="work-card-description">
-                    Curated commercial work across campaigns, identity,
-                    advertising, experiences and digital communication.
-                  </p>
-
-                  <div className="work-card-tags" aria-label="Professional Works categories">
-                    <span>ATL</span>
-                    <span>BTL</span>
-                    <span>TTL / Digital</span>
-                  </div>
-                </div>
-
-                <span className="work-card-arrow" aria-hidden="true">↗</span>
-              </Link>
-
-              {/* Passion Works */}
-              <Link className="work-card" href="/passion-works">
-                <span className="work-card-number">03</span>
-
-                <div className="work-card-content">
-                  <span className="work-card-kicker">Personal Exploration</span>
-
-                  <h3 className="work-card-title">Passion Works</h3>
-
-                  <p className="work-card-description">
-                    Creative activities beyond commissioned design—where
-                    photography, performance and literature become personal forms
-                    of expression.
-                  </p>
-
-                  <div className="work-card-tags" aria-label="Passion Works categories">
-                    <span>Photography</span>
-                    <span>Performing Arts</span>
-                    <span>Literature</span>
-                  </div>
-                </div>
-
-                <span className="work-card-arrow" aria-hidden="true">↗</span>
-              </Link>
+                  <span className="work-card-arrow" aria-hidden="true">↗</span>
+                </Link>
+              ))}
             </div>
           </div>
         </section>
@@ -139,10 +104,7 @@ export default function WorkPage() {
         </section>
       </main>
 
-      <footer>
-        <span>© {new Date().getFullYear()} Shah Mahmud</span>
-        <span>Fine Artist · Art Director · Creative Strategist</span>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

@@ -16,7 +16,7 @@
   padding-inline: var(--page-padding);
 
   border-bottom: 1px solid var(--line);
-  background: rgba(10, 10, 10, 0.9);
+  background: color-mix(in srgb, var(--bg, #0a0a0a) 90%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }

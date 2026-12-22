@@ -1,4 +1,6 @@
-# Portfolio Website — Project Handover
+# Portfolio Website — Legacy Static Baseline & Modern Handover Pointer
+
+> **Historical Baseline Notice:** Sections below preserve the original Phase 0 static HTML/GitHub Pages handover specification. The active platform has evolved into a **Next.js 16 + Supabase Portfolio CMS v3** (`feat/profile-settings-cv-studio`). Refer to [`CURRENT_STATE.md`](./CURRENT_STATE.md), [`ARCHITECTURE_SYSTEM_DESIGN.md`](./ARCHITECTURE_SYSTEM_DESIGN.md), [`DATABASE_SCHEMA.md`](./DATABASE_SCHEMA.md), and [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) for current production architecture, REST APIs, and design tokens.
 
 ## Purpose
 

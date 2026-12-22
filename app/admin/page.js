@@ -5,20 +5,107 @@ import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import AdminNotificationBell from '@/components/admin/AdminNotificationBell';
+import TerritoryManagerPanel from '@/components/admin/TerritoryManagerPanel';
+import ContactInboxPanel from '@/components/admin/ContactInboxPanel';
+import ProfileSectionShell from '@/components/admin/profile/ProfileSectionShell';
 import { supabase, getAdminAuthHeaders } from '@/lib/supabase/client';
 import { fetchProjects, createProject, updateProject, deleteProject, uploadProjectAsset } from '@/lib/supabase/projects';
 import { fetchJournals, createJournal, updateJournal, deleteJournal, uploadJournalAsset } from '@/lib/supabase/journals';
+import { fetchSiteProfile, DEFAULT_SITE_PROFILE } from '@/lib/supabase/profile';
+import { fetchTerritories, DEFAULT_TERRITORIES } from '@/lib/supabase/territories';
 
-const TERRITORY_CATEGORIES_MAP = {
-  'Professional Works': ['Press Ad', 'Campaign', 'Logo', 'Event', 'Digital', 'ATL', 'BTL', 'TTL'],
-  'Professional': ['Press Ad', 'Campaign', 'Logo', 'Event', 'Digital', 'ATL', 'BTL', 'TTL'],
-  'Fine Arts': ['Watercolor', 'Sketch', 'Drawing', 'Mixed Media'],
-  'Passion Works': ['Photography', 'Performing Arts', 'Literature', 'Experimental Art'],
+const PROFILE_TABS = new Set(['identity', 'career', 'appearance', 'security']);
+const KPI_TABS = new Set(['projects', 'journals', 'comments', 'analytics']);
+
+const TAB_META = {
+  projects: {
+    eyebrow: 'Content Management',
+    title: 'All Works',
+    subtitle: 'Upload, publish, edit, and organize selected works across your Creative Territories.',
+    heading: 'Portfolio Works',
+  },
+  journals: {
+    eyebrow: 'Content Management',
+    title: 'Journal',
+    subtitle: 'Create, edit and publish articles, essays, poetry, stories and personal journal entries.',
+    heading: 'Journal Posts',
+  },
+  territories: {
+    eyebrow: 'Dynamic Taxonomy',
+    title: 'Territories & Categories',
+    subtitle: 'Create, edit, organize, and manage Creative Territories and their public categories.',
+    heading: 'Creative Territories & Categories',
+  },
+  comments: {
+    eyebrow: 'Content Management',
+    title: 'Visitor Comments Moderation',
+    subtitle: 'Review, approve, reject, or delete visitor comments across all artworks and essays.',
+    heading: 'Submitted Visitor Comments',
+  },
+  analytics: {
+    eyebrow: 'Audience Activity & Metrics',
+    title: 'Visitor Engagement & Analytics Hub',
+    subtitle: 'Live audience engagement metrics, reaction counts, visitor comments, and social share tracking.',
+    heading: 'Engagement Overview',
+  },
+  inbox: {
+    eyebrow: 'Client & Collaborator Inquiries',
+    title: 'Contact Message Inbox',
+    subtitle: 'Read, manage, and reply to inquiries sent from your portfolio Contact form.',
+    heading: 'Contact Messages',
+  },
+  identity: {
+    eyebrow: 'Studio & Identity',
+    title: 'Identity, Hero & Contact',
+    subtitle: 'Manage brand name, hero banner copy/photo, identity highlight cards, and contact links.',
+    heading: 'Identity, Hero & Contact Details',
+  },
+  career: {
+    eyebrow: 'Studio & Identity',
+    title: 'Career, Education & CV Builder',
+    subtitle: 'Build LinkedIn-style experience timeline, education, skills, awards, and automated 1–2 page CV.',
+    heading: 'Career Timeline, Skills & Auto-CV',
+  },
+  appearance: {
+    eyebrow: 'Studio & Identity',
+    title: 'Theme & Typography',
+    subtitle: 'Select curated color themes and editorial font pairings for the public portfolio.',
+    heading: 'Curated Theme & Font Presets',
+  },
+  security: {
+    eyebrow: 'Studio & Identity',
+    title: 'Account & Security',
+    subtitle: 'Manage admin password, session logout, and portable JSON blueprint export/import.',
+    heading: 'Security & Site Blueprint',
+  },
 };
 
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState('projects');
   const [activeTerritory, setActiveTerritory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [journalStatusFilter, setJournalStatusFilter] = useState('all');
+  const [togglingId, setTogglingId] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const urlTab = params.get('tab');
+    if (urlTab && TAB_META[urlTab]) {
+      setActiveTab(urlTab);
+    }
+  }, []);
+
+  const selectTab = (nextTab) => {
+    setActiveTab(nextTab);
+    setSearchQuery('');
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', nextTab);
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
   const [projects, setProjects] = useState([]);
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +146,16 @@ export default function AdminDashboardPage() {
 
   const [comments, setComments] = useState([]);
   const [analyticsData, setAnalyticsData] = useState(null);
+  const [territories, setTerritories] = useState(DEFAULT_TERRITORIES);
+  const [siteProfile, setSiteProfile] = useState(DEFAULT_SITE_PROFILE);
+  const [contactMessages, setContactMessages] = useState([]);
+
+  // Inline quick-add Territory / Category inside Add New Project
+  const [showNewTerritoryInput, setShowNewTerritoryInput] = useState(false);
+  const [inlineNewTerritory, setInlineNewTerritory] = useState('');
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
+  const [inlineNewCategory, setInlineNewCategory] = useState('');
+  const [inlineTaxonomyBusy, setInlineTaxonomyBusy] = useState(false);
 
   // Admin Auth & Session State
   const [authChecking, setAuthChecking] = useState(true);
@@ -132,6 +229,51 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
+    if (!isModalOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Escape') {
+        setIsModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isModalOpen]);
+
+  async function loadTaxonomyAndProfile() {
+    try {
+      const authHeaders = await getAdminAuthHeaders();
+      const [terrRes, profData, inboxRes] = await Promise.all([
+        fetch('/api/v1/territories?includeInactive=true', { headers: authHeaders }).then((r) => r.json()).catch(() => null),
+        fetchSiteProfile(),
+        fetch('/api/v1/contact', { headers: authHeaders }).then((r) => r.json()).catch(() => null),
+      ]);
+      if (terrRes?.success && Array.isArray(terrRes.data) && terrRes.data.length > 0) {
+        setTerritories(terrRes.data);
+      } else {
+        const fallbackTerr = await fetchTerritories({ activeOnly: false });
+        setTerritories(fallbackTerr);
+      }
+      if (profData) setSiteProfile(profData);
+      if (inboxRes?.success && Array.isArray(inboxRes.data)) {
+        setContactMessages(inboxRes.data);
+      }
+    } catch (err) {
+      console.warn('Error loading taxonomy/profile:', err);
+    }
+  }
+
+  useEffect(() => {
+    if (session && isAdmin) {
+      loadTaxonomyAndProfile();
+    }
+  }, [session, isAdmin]);
+
+  useEffect(() => {
     if (session && isAdmin) {
       loadData();
     }
@@ -160,6 +302,13 @@ export default function AdminDashboardPage() {
         const res = await fetch('/api/v1/comments?status=all', { headers: authHeaders });
         const json = await res.json();
         setComments(json.data || []);
+      } else if (activeTab === 'inbox') {
+        const res = await fetch('/api/v1/contact', { headers: authHeaders });
+        const json = await res.json();
+        setContactMessages(json.data || []);
+      } else if (PROFILE_TABS.has(activeTab)) {
+        const prof = await fetchSiteProfile();
+        setSiteProfile(prof);
       } else if (activeTab === 'analytics') {
         const [projData, jourData, commRes] = await Promise.all([
           fetchProjects({ territory: 'all', isPublishedOnly: false, limit: 200 }),
@@ -293,10 +442,20 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleOpenModal = (item = null) => {
+  const handleOpenModal = (item = null, forcedMode = null) => {
+    const mode = forcedMode || (activeTab === 'journals' ? 'journals' : 'projects');
+    if (mode === 'projects' && activeTab !== 'projects') {
+      selectTab('projects');
+    } else if (mode === 'journals' && activeTab !== 'journals') {
+      selectTab('journals');
+    }
     setFormMessage('');
     setUploadError('');
-    if (activeTab === 'projects') {
+    setShowNewTerritoryInput(false);
+    setInlineNewTerritory('');
+    setShowNewCategoryInput(false);
+    setInlineNewCategory('');
+    if (mode === 'projects') {
       if (item) {
         setEditingItem(item);
         setProjectData({
@@ -362,11 +521,24 @@ export default function AdminDashboardPage() {
     setIsModalOpen(true);
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const handleSave = async (e, overridePublished = null) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormMessage('Saving project...');
     try {
       if (activeTab === 'projects') {
+        if (!projectData.title?.trim()) {
+          setFormMessage('Error: Please enter a project title.');
+          return;
+        }
+        if (!projectData.work_type || !projectData.category) {
+          setFormMessage('Error: Please select both Creative Territory and Category.');
+          return;
+        }
+        const resolvedPublished =
+          overridePublished !== null ? overridePublished : projectData.is_published;
+        if (overridePublished !== null) {
+          setProjectData((prev) => ({ ...prev, is_published: overridePublished }));
+        }
         const rawPayload = {
           title: projectData.title,
           work_type: projectData.work_type,
@@ -384,7 +556,7 @@ export default function AdminDashboardPage() {
           behance_url: projectData.behance_url,
           video_url: projectData.video_url,
           sort_order: parseInt(projectData.sort_order, 10) || 1,
-          is_published: projectData.is_published,
+          is_published: resolvedPublished,
           is_featured: projectData.is_featured,
         };
 
@@ -437,8 +609,155 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Get available categories for selected project territory
-  const currentCategories = TERRITORY_CATEGORIES_MAP[projectData.work_type] || [];
+  const handleQuickAddTerritory = async () => {
+    const name = inlineNewTerritory.trim();
+    if (!name) return;
+    setInlineTaxonomyBusy(true);
+    setFormMessage('');
+    try {
+      const headers = await getAdminAuthHeaders();
+      const res = await fetch('/api/v1/territories', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          kicker: 'Creative Territory',
+          eyebrow: name.toUpperCase(),
+          categories: [],
+          sort_order: territories.length + 1,
+          is_active: true,
+        }),
+      });
+      const json = await res.json();
+      if (json.success && json.data) {
+        setTerritories((prev) => [...prev, json.data]);
+      } else {
+        // Local fallback if SQL table isn't created yet
+        setTerritories((prev) => [
+          ...prev,
+          { id: `local-${Date.now()}`, name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), categories: [] },
+        ]);
+      }
+      setProjectData((prev) => ({ ...prev, work_type: name, category: '' }));
+      setInlineNewTerritory('');
+      setShowNewTerritoryInput(false);
+    } catch (err) {
+      setFormMessage(`Error adding territory: ${err.message}`);
+    } finally {
+      setInlineTaxonomyBusy(false);
+    }
+  };
+
+  const handleQuickAddCategory = async () => {
+    const cat = inlineNewCategory.trim();
+    if (!cat || !projectData.work_type) return;
+    setInlineTaxonomyBusy(true);
+    setFormMessage('');
+    try {
+      const target = territories.find((t) => t.name === projectData.work_type);
+      const updatedCategories = Array.from(new Set([...(target?.categories || []), cat]));
+      if (target && !String(target.id).startsWith('default-') && !String(target.id).startsWith('local-')) {
+        const headers = await getAdminAuthHeaders();
+        await fetch(`/api/v1/territories/${target.id}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ categories: updatedCategories }),
+        });
+      }
+      setTerritories((prev) =>
+        prev.map((t) =>
+          t.name === projectData.work_type ? { ...t, categories: updatedCategories } : t
+        )
+      );
+      setProjectData((prev) => ({ ...prev, category: cat }));
+      setInlineNewCategory('');
+      setShowNewCategoryInput(false);
+    } catch (err) {
+      setFormMessage(`Error adding category: ${err.message}`);
+    } finally {
+      setInlineTaxonomyBusy(false);
+    }
+  };
+
+  // Get available categories dynamically for selected project territory
+  const selectedTerritoryObj = territories.find(
+    (t) =>
+      t.name.toLowerCase() === String(projectData.work_type || '').toLowerCase() ||
+      (projectData.work_type === 'Professional' && t.name === 'Professional Works')
+  );
+  const currentCategories = Array.from(
+    new Set([
+      ...(selectedTerritoryObj?.categories || []),
+      ...(projectData.category ? [projectData.category] : []),
+    ])
+  );
+  const handleToggleProjectPublish = async (project) => {
+    const nextVal = !(project.is_published ?? true);
+    setTogglingId(project.id);
+    try {
+      const headers = await getAdminAuthHeaders();
+      const res = await fetch(`/api/v1/projects/${project.id}`, {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_published: nextVal }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setProjects((prev) =>
+          prev.map((p) => (p.id === project.id ? { ...p, is_published: nextVal } : p))
+        );
+      }
+    } catch (err) {
+      console.error('Failed to toggle project visibility:', err);
+    } finally {
+      setTogglingId('');
+    }
+  };
+
+  const handleToggleJournalPublish = async (journal) => {
+    const nextStatus = journal.status === 'published' ? 'draft' : 'published';
+    setTogglingId(journal.id);
+    try {
+      const headers = await getAdminAuthHeaders();
+      const res = await fetch(`/api/v1/journals/${journal.id}`, {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setJournals((prev) =>
+          prev.map((j) => (j.id === journal.id ? { ...j, status: nextStatus } : j))
+        );
+      }
+    } catch (err) {
+      console.error('Failed to toggle journal status:', err);
+    } finally {
+      setTogglingId('');
+    }
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProjects = normalizedQuery
+    ? projects.filter((p) =>
+        [p.title, p.work_type, p.category, p.client_name, p.client, p.project_year, p.year]
+          .filter(Boolean)
+          .some((val) => String(val).toLowerCase().includes(normalizedQuery))
+      )
+    : projects;
+
+  const filteredJournals = journals.filter((j) => {
+    const matchesStatus =
+      journalStatusFilter === 'all' || (j.status || 'draft') === journalStatusFilter;
+    const matchesQuery =
+      !normalizedQuery ||
+      [j.title, j.slug, j.category, j.excerpt]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(normalizedQuery));
+    return matchesStatus && matchesQuery;
+  });
+
+  const unreadInboxCount = contactMessages.filter((m) => m.status === 'unread').length;
 
   if (authChecking) {
     return (
@@ -556,59 +875,112 @@ export default function AdminDashboardPage() {
         </div>
 
         <nav className="admin-navigation" aria-label="Admin navigation">
+          <p className="admin-nav-group-label">Content</p>
           <a
-            href="#"
-            className={activeTab === 'projects' ? 'is-active' : ''}
-            onClick={(e) => { e.preventDefault(); setActiveTab('projects'); }}
+            href="?tab=projects"
+            className={activeTab === 'projects' && !isModalOpen ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); setIsModalOpen(false); selectTab('projects'); }}
           >
-            Projects (See My Work)
+            <span>🎨 All Works</span>
           </a>
+          <button
+            type="button"
+            className={`admin-sidebar-quick-add ${activeTab === 'projects' && isModalOpen && !editingItem ? 'is-active' : ''}`}
+            onClick={() => handleOpenModal(null, 'projects')}
+          >
+            <span>＋ Add New Project</span>
+          </button>
           <a
-            href="#"
+            href="?tab=journals"
             className={activeTab === 'journals' ? 'is-active' : ''}
-            onClick={(e) => { e.preventDefault(); setActiveTab('journals'); }}
+            onClick={(e) => { e.preventDefault(); selectTab('journals'); }}
           >
-            Journal
+            <span>✍️ Journal</span>
           </a>
           <a
-            href="#"
+            href="?tab=territories"
+            className={activeTab === 'territories' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('territories'); }}
+          >
+            <span>🗂️ Territories & Categories</span>
+          </a>
+
+          <p className="admin-nav-group-label">Audience</p>
+          <a
+            href="?tab=comments"
             className={activeTab === 'comments' ? 'is-active' : ''}
-            onClick={(e) => { e.preventDefault(); setActiveTab('comments'); }}
+            onClick={(e) => { e.preventDefault(); selectTab('comments'); }}
           >
-            💬 Comments Moderation
+            <span>💬 Comments Moderation</span>
+            {(analyticsData?.totals?.pending_comments ?? 0) > 0 && (
+              <span className="admin-nav-badge">{analyticsData.totals.pending_comments}</span>
+            )}
           </a>
           <a
-            href="#"
+            href="?tab=analytics"
             className={activeTab === 'analytics' ? 'is-active' : ''}
-            onClick={(e) => { e.preventDefault(); setActiveTab('analytics'); }}
+            onClick={(e) => { e.preventDefault(); selectTab('analytics'); }}
           >
-            📊 Engagement Analytics
+            <span>📊 Engagement Analytics</span>
           </a>
+          <a
+            href="?tab=inbox"
+            className={activeTab === 'inbox' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('inbox'); }}
+          >
+            <span>✉️ Contact Inbox</span>
+            {unreadInboxCount > 0 && (
+              <span className="admin-nav-badge">{unreadInboxCount}</span>
+            )}
+          </a>
+
+          <p className="admin-nav-group-label">Studio & Identity</p>
+          <a
+            href="?tab=identity"
+            className={activeTab === 'identity' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('identity'); }}
+          >
+            <span>🪪 Identity, Hero & Contact</span>
+          </a>
+          <a
+            href="?tab=career"
+            className={activeTab === 'career' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('career'); }}
+          >
+            <span>🎓 Career, Education & CV</span>
+          </a>
+          <a
+            href="?tab=appearance"
+            className={activeTab === 'appearance' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('appearance'); }}
+          >
+            <span>🎨 Theme & Typography</span>
+          </a>
+          <a
+            href="?tab=security"
+            className={activeTab === 'security' ? 'is-active' : ''}
+            onClick={(e) => { e.preventDefault(); selectTab('security'); }}
+          >
+            <span>🔐 Account & Security</span>
+          </a>
+
+          <p className="admin-nav-group-label">Live Site</p>
           <Link href="/" target="_blank" rel="noopener noreferrer">
-            View Website ↗
+            <span>🌐 View Website ↗</span>
           </Link>
         </nav>
 
-        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <small style={{ color: 'var(--muted)', fontSize: '0.75rem', wordBreak: 'break-all' }}>
+        <button
+          type="button"
+          className="admin-sidebar-footer-pill"
+          onClick={() => selectTab('security')}
+          title="Account & Security Settings"
+        >
+          <span style={{ color: '#4ade80' }}>●</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {session?.user?.email}
-          </small>
-          <button
-            type="button"
-            className="admin-secondary-button"
-            onClick={() => {
-              setPasswordMessage({ text: '', state: '' });
-              setNewPassword('');
-              setConfirmPassword('');
-              setIsPasswordModalOpen(true);
-            }}
-          >
-            Change Password
-          </button>
-          <button type="button" className="admin-logout-button" onClick={handleLogout}>
-            Log Out
-          </button>
-        </div>
+          </span>
+        </button>
       </aside>
 
       {/* MAIN CONTENT */}
@@ -616,31 +988,19 @@ export default function AdminDashboardPage() {
         <header className="admin-page-header">
           <div>
             <p className="admin-page-eyebrow">
-              {activeTab === 'analytics' ? 'Audience Activity & Metrics' : 'Content Management'}
+              {TAB_META[activeTab]?.eyebrow || 'Content Management'}
             </p>
-            <h1>
-              {activeTab === 'projects'
-                ? 'See My Work Projects'
-                : activeTab === 'journals'
-                ? 'Journal'
-                : activeTab === 'comments'
-                ? 'Visitor Comments Moderation'
-                : 'Visitor Engagement & Analytics Hub'}
-            </h1>
-            <p>
-              {activeTab === 'projects'
-                ? 'Upload, publish, edit, and organize selected works across Fine Arts, Professional Works, and Passion Works.'
-                : activeTab === 'journals'
-                ? 'Create, edit and publish articles, essays, poetry, stories and personal journal entries.'
-                : activeTab === 'comments'
-                ? 'Review, approve, reject, or delete visitor comments across all artworks and essays.'
-                : 'Live audience engagement metrics, reaction counts, visitor comments, and social share tracking.'}
-            </p>
+            <h1>{TAB_META[activeTab]?.title || 'Admin Studio'}</h1>
+            <p>{TAB_META[activeTab]?.subtitle || ''}</p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <AdminNotificationBell onSelectNotification={() => setActiveTab('comments')} />
-            {activeTab !== 'comments' && activeTab !== 'analytics' && (
+            <AdminNotificationBell
+              onSelectNotification={(notif) =>
+                selectTab(notif?.type === 'contact' ? 'inbox' : 'comments')
+              }
+            />
+            {(activeTab === 'projects' || activeTab === 'journals') && (
               <button
                 type="button"
                 id="new-project-button"
@@ -653,40 +1013,42 @@ export default function AdminDashboardPage() {
           </div>
         </header>
 
-        {/* TOP KPI STATS CARDS */}
-        <section className="admin-stats-grid" aria-label="Engagement KPI overview">
-          <div className="admin-stat-card">
-            <div className="stat-icon-wrapper stat-icon-reactions">💖</div>
-            <div className="stat-info">
-              <span className="stat-number">{analyticsData?.totals?.reactions ?? 0}</span>
-              <span className="stat-label">Total Likes</span>
+        {/* TOP KPI STATS CARDS (SHOWN ON OVERVIEW & CONTENT TABS) */}
+        {KPI_TABS.has(activeTab) && (
+          <section className="admin-stats-grid" aria-label="Engagement KPI overview">
+            <div className="admin-stat-card">
+              <div className="stat-icon-wrapper stat-icon-reactions">💖</div>
+              <div className="stat-info">
+                <span className="stat-number">{analyticsData?.totals?.reactions ?? 0}</span>
+                <span className="stat-label">Total Likes</span>
+              </div>
             </div>
-          </div>
-          <div className="admin-stat-card">
-            <div className="stat-icon-wrapper stat-icon-comments">💬</div>
-            <div className="stat-info">
-              <span className="stat-number">{analyticsData?.totals?.comments ?? 0}</span>
-              <span className="stat-label">Comments</span>
-              {(analyticsData?.totals?.pending_comments ?? 0) > 0 && (
-                <span className="stat-subtext">⚠️ {analyticsData.totals.pending_comments} Pending</span>
-              )}
+            <div className="admin-stat-card">
+              <div className="stat-icon-wrapper stat-icon-comments">💬</div>
+              <div className="stat-info">
+                <span className="stat-number">{analyticsData?.totals?.comments ?? 0}</span>
+                <span className="stat-label">Comments</span>
+                {(analyticsData?.totals?.pending_comments ?? 0) > 0 && (
+                  <span className="stat-subtext">⚠️ {analyticsData.totals.pending_comments} Pending</span>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="admin-stat-card">
-            <div className="stat-icon-wrapper stat-icon-shares">🔗</div>
-            <div className="stat-info">
-              <span className="stat-number">{analyticsData?.totals?.shares ?? 0}</span>
-              <span className="stat-label">Total Shares</span>
+            <div className="admin-stat-card">
+              <div className="stat-icon-wrapper stat-icon-shares">🔗</div>
+              <div className="stat-info">
+                <span className="stat-number">{analyticsData?.totals?.shares ?? 0}</span>
+                <span className="stat-label">Total Shares</span>
+              </div>
             </div>
-          </div>
-          <div className="admin-stat-card">
-            <div className="stat-icon-wrapper stat-icon-works">🎨</div>
-            <div className="stat-info">
-              <span className="stat-number">{projects.length + journals.length}</span>
-              <span className="stat-label">Total Works</span>
+            <div className="admin-stat-card">
+              <div className="stat-icon-wrapper stat-icon-works">🎨</div>
+              <div className="stat-info">
+                <span className="stat-number">{projects.length + journals.length}</span>
+                <span className="stat-label">Total Works</span>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {loading && (
           <div className="admin-status-message" role="status">
@@ -694,9 +1056,13 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TOOLBAR FILTERS */}
+        {/* TOOLBAR FILTERS + LIVE SEARCH */}
         {activeTab === 'projects' ? (
-          <section className="admin-toolbar" aria-label="Project territory filters">
+          <section
+            className="admin-toolbar"
+            aria-label="Project territory filters"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}
+          >
             <div className="admin-filter-group">
               <button
                 type="button"
@@ -705,55 +1071,94 @@ export default function AdminDashboardPage() {
               >
                 All Projects
               </button>
-              <button
-                type="button"
-                className={`journal-filter-button ${activeTerritory === 'Professional' ? 'is-active' : ''}`}
-                onClick={() => setActiveTerritory('Professional')}
-              >
-                Professional Works
-              </button>
-              <button
-                type="button"
-                className={`journal-filter-button ${activeTerritory === 'Fine Arts' ? 'is-active' : ''}`}
-                onClick={() => setActiveTerritory('Fine Arts')}
-              >
-                Fine Arts
-              </button>
-              <button
-                type="button"
-                className={`journal-filter-button ${activeTerritory === 'Passion Works' ? 'is-active' : ''}`}
-                onClick={() => setActiveTerritory('Passion Works')}
-              >
-                Passion Works
-              </button>
+              {territories.map((t) => {
+                const filterVal = t.name === 'Professional Works' ? 'Professional' : t.name;
+                return (
+                  <button
+                    key={t.id || t.name}
+                    type="button"
+                    className={`journal-filter-button ${activeTerritory === filterVal ? 'is-active' : ''}`}
+                    onClick={() => setActiveTerritory(filterVal)}
+                  >
+                    {t.name}
+                  </button>
+                );
+              })}
             </div>
+            <input
+              type="search"
+              placeholder="Search title, category, client..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                minWidth: '240px',
+                minHeight: '38px',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.04)',
+                color: '#f4f4f5',
+                fontSize: '0.85rem',
+              }}
+            />
           </section>
-        ) : (
-          <section className="admin-toolbar" aria-label="Journal status filters">
+        ) : activeTab === 'journals' ? (
+          <section
+            className="admin-toolbar"
+            aria-label="Journal status filters"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}
+          >
             <div className="admin-filter-group">
-              <button type="button" className="journal-filter-button is-active">
-                All Posts
-              </button>
+              {[
+                { id: 'all', label: 'All Posts' },
+                { id: 'published', label: 'Published' },
+                { id: 'draft', label: 'Drafts' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`journal-filter-button ${journalStatusFilter === opt.id ? 'is-active' : ''}`}
+                  onClick={() => setJournalStatusFilter(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
+            <input
+              type="search"
+              placeholder="Search essays by title, category..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                minWidth: '240px',
+                minHeight: '38px',
+                padding: '0.45rem 0.85rem',
+                borderRadius: '8px',
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.04)',
+                color: '#f4f4f5',
+                fontSize: '0.85rem',
+              }}
+            />
           </section>
-        )}
+        ) : null}
 
         {/* CONTENT LIST */}
         <section className="admin-content-section">
           <div className="admin-section-heading">
             <div>
-              <h2>
-                {activeTab === 'projects'
-                  ? 'Portfolio Works'
-                  : activeTab === 'journals'
-                  ? 'Journal Posts'
-                  : 'Submitted Visitor Comments'}
-              </h2>
+              <h2>{TAB_META[activeTab]?.heading || 'Studio Overview'}</h2>
               <p>
                 {activeTab === 'projects'
-                  ? `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`
+                  ? `${filteredProjects.length} ${filteredProjects.length === 1 ? 'project' : 'projects'}${normalizedQuery ? ` (of ${projects.length})` : ''}`
                   : activeTab === 'journals'
-                  ? `${journals.length} posts`
+                  ? `${filteredJournals.length} ${filteredJournals.length === 1 ? 'post' : 'posts'}`
+                  : activeTab === 'territories'
+                  ? `${territories.length} active territories`
+                  : activeTab === 'inbox'
+                  ? `${contactMessages.length} inquiries (${unreadInboxCount} unread)`
+                  : PROFILE_TABS.has(activeTab)
+                  ? siteProfile?.full_name || 'Shah Mahmud'
                   : `${comments.length} total comments`}
               </p>
             </div>
@@ -761,95 +1166,139 @@ export default function AdminDashboardPage() {
 
           {activeTab === 'projects' ? (
             <div className="dashboard-project-list">
-              {projects.map((project) => (
-                <article key={project.id} className="dashboard-project-item">
-                  <div className="dashboard-project-image">
-                    {project.cover_image_url || project.image_url ? (
-                      <img src={project.cover_image_url || project.image_url} alt={project.title} />
-                    ) : (
-                      <span>No Media</span>
-                    )}
-                  </div>
+              {filteredProjects.length === 0 ? (
+                <p style={{ color: 'var(--muted)', padding: '2rem', textAlign: 'center' }}>
+                  No projects match your current filter or search.
+                </p>
+              ) : (
+                filteredProjects.map((project) => {
+                  const isPub = project.is_published ?? true;
+                  return (
+                    <article key={project.id} className="dashboard-project-item">
+                      <div className="dashboard-project-image">
+                        {project.cover_image_url || project.image_url ? (
+                          <img src={project.cover_image_url || project.image_url} alt={project.title} />
+                        ) : (
+                          <span>No Media</span>
+                        )}
+                      </div>
 
-                  <div className="dashboard-project-content">
-                    <span className="dashboard-project-category">
-                      {project.work_type || 'Territory'} · {project.category || 'General'}
-                    </span>
-                    <h3>{project.title}</h3>
-                    <p className="dashboard-project-details">
-                      {project.project_year || project.year || '2026'} · {project.client_name || project.client || 'Self'} · Order: {project.sort_order || 1}
-                    </p>
-                    <div className="admin-item-metrics">
-                      <span className="metric-pill pill-likes" title="Total Likes">❤️ {analyticsData?.item_metrics?.[project.id]?.reactions ?? 0}</span>
-                      <span className="metric-pill pill-comments" title="Total Comments">💬 {analyticsData?.item_metrics?.[project.id]?.comments ?? 0}</span>
-                      <span className="metric-pill pill-shares" title="Total Shares">🔗 {analyticsData?.item_metrics?.[project.id]?.shares ?? 0}</span>
-                    </div>
-                  </div>
+                      <div className="dashboard-project-content">
+                        <span className="dashboard-project-category">
+                          {project.work_type || 'Territory'} · {project.category || 'General'}
+                        </span>
+                        <h3>{project.title}</h3>
+                        <p className="dashboard-project-details">
+                          {project.project_year || project.year || '2026'} · {project.client_name || project.client || 'Self'} · Order: {project.sort_order || 1}
+                        </p>
+                        <div className="admin-item-metrics">
+                          <span className="metric-pill pill-likes" title="Total Likes">❤️ {analyticsData?.item_metrics?.[project.id]?.reactions ?? 0}</span>
+                          <span className="metric-pill pill-comments" title="Total Comments">💬 {analyticsData?.item_metrics?.[project.id]?.comments ?? 0}</span>
+                          <span className="metric-pill pill-shares" title="Total Shares">🔗 {analyticsData?.item_metrics?.[project.id]?.shares ?? 0}</span>
+                        </div>
+                      </div>
 
-                  <div className="dashboard-project-actions">
-                    <button
-                      type="button"
-                      className="admin-secondary-button"
-                      onClick={() => handleOpenModal(project)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-danger-button"
-                      onClick={() => handleDelete(project.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
+                      <div className="dashboard-project-actions">
+                        <button
+                          type="button"
+                          className="admin-secondary-button"
+                          disabled={togglingId === project.id}
+                          onClick={() => handleToggleProjectPublish(project)}
+                          style={{
+                            color: isPub ? '#4ade80' : '#fcd34d',
+                            borderColor: isPub ? 'rgba(74,222,128,0.35)' : 'rgba(252,211,77,0.35)',
+                          }}
+                          title="Click to toggle Published / Draft"
+                        >
+                          {isPub ? '● Published' : '○ Draft'}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-secondary-button"
+                          onClick={() => handleOpenModal(project)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-danger-button"
+                          onClick={() => handleDelete(project.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           ) : activeTab === 'journals' ? (
             <div className="dashboard-project-list">
-              {journals.map((journal) => (
-                <article key={journal.id} className="dashboard-project-item">
-                  <div className="dashboard-project-image">
-                    {journal.cover_image_url || journal.cover_image ? (
-                      <img src={journal.cover_image_url || journal.cover_image} alt={journal.title} />
-                    ) : (
-                      <span>No Media</span>
-                    )}
-                  </div>
+              {filteredJournals.length === 0 ? (
+                <p style={{ color: 'var(--muted)', padding: '2rem', textAlign: 'center' }}>
+                  No journal posts match your current filter or search.
+                </p>
+              ) : (
+                filteredJournals.map((journal) => {
+                  const isPub = journal.status === 'published';
+                  return (
+                    <article key={journal.id} className="dashboard-project-item">
+                      <div className="dashboard-project-image">
+                        {journal.cover_image_url || journal.cover_image ? (
+                          <img src={journal.cover_image_url || journal.cover_image} alt={journal.title} />
+                        ) : (
+                          <span>No Media</span>
+                        )}
+                      </div>
 
-                  <div className="dashboard-project-content">
-                    <span className="dashboard-project-category">
-                      {journal.status || 'draft'} · {journal.category || 'Essay'}
-                    </span>
-                    <h3>{journal.title}</h3>
-                    <p className="dashboard-project-details">
-                      {journal.excerpt || 'No excerpt'}
-                    </p>
-                    <div className="admin-item-metrics">
-                      <span className="metric-pill pill-likes" title="Total Likes">❤️ {analyticsData?.item_metrics?.[journal.id]?.reactions ?? 0}</span>
-                      <span className="metric-pill pill-comments" title="Total Comments">💬 {analyticsData?.item_metrics?.[journal.id]?.comments ?? 0}</span>
-                      <span className="metric-pill pill-shares" title="Total Shares">🔗 {analyticsData?.item_metrics?.[journal.id]?.shares ?? 0}</span>
-                    </div>
-                  </div>
+                      <div className="dashboard-project-content">
+                        <span className="dashboard-project-category">
+                          {journal.status || 'draft'} · {journal.category || 'Essay'}
+                        </span>
+                        <h3>{journal.title}</h3>
+                        <p className="dashboard-project-details">
+                          {journal.excerpt || 'No excerpt'}
+                        </p>
+                        <div className="admin-item-metrics">
+                          <span className="metric-pill pill-likes" title="Total Likes">❤️ {analyticsData?.item_metrics?.[journal.id]?.reactions ?? 0}</span>
+                          <span className="metric-pill pill-comments" title="Total Comments">💬 {analyticsData?.item_metrics?.[journal.id]?.comments ?? 0}</span>
+                          <span className="metric-pill pill-shares" title="Total Shares">🔗 {analyticsData?.item_metrics?.[journal.id]?.shares ?? 0}</span>
+                        </div>
+                      </div>
 
-                  <div className="dashboard-project-actions">
-                    <button
-                      type="button"
-                      className="admin-secondary-button"
-                      onClick={() => handleOpenModal(journal)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-danger-button"
-                      onClick={() => handleDelete(journal.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
+                      <div className="dashboard-project-actions">
+                        <button
+                          type="button"
+                          className="admin-secondary-button"
+                          disabled={togglingId === journal.id}
+                          onClick={() => handleToggleJournalPublish(journal)}
+                          style={{
+                            color: isPub ? '#4ade80' : '#fcd34d',
+                            borderColor: isPub ? 'rgba(74,222,128,0.35)' : 'rgba(252,211,77,0.35)',
+                          }}
+                          title="Click to toggle Published / Draft"
+                        >
+                          {isPub ? '● Published' : '○ Draft'}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-secondary-button"
+                          onClick={() => handleOpenModal(journal)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-danger-button"
+                          onClick={() => handleDelete(journal.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </div>
           ) : activeTab === 'analytics' ? (
             <div className="admin-analytics-container">
@@ -921,6 +1370,29 @@ export default function AdminDashboardPage() {
                 </table>
               </div>
             </div>
+          ) : activeTab === 'territories' ? (
+            <TerritoryManagerPanel
+              territories={territories}
+              onUpdated={loadTaxonomyAndProfile}
+            />
+          ) : activeTab === 'inbox' ? (
+            <ContactInboxPanel messages={contactMessages} onRefresh={loadData} />
+          ) : PROFILE_TABS.has(activeTab) ? (
+            <ProfileSectionShell
+              section={activeTab}
+              initialProfile={siteProfile}
+              territories={territories}
+              adminEmail={session?.user?.email}
+              onProfileSaved={(updated) => setSiteProfile(updated)}
+              onBlueprintImported={() => loadTaxonomyAndProfile()}
+              onOpenPasswordModal={() => {
+                setPasswordMessage({ text: '', state: '' });
+                setNewPassword('');
+                setConfirmPassword('');
+                setIsPasswordModalOpen(true);
+              }}
+              onLogout={handleLogout}
+            />
           ) : (
             <div className="dashboard-comments-moderation-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {comments.length === 0 ? (
@@ -995,189 +1467,325 @@ export default function AdminDashboardPage() {
         </section>
       </main>
 
-      {/* MODAL EDITING PANEL */}
-      {isModalOpen && (
-        <>
-          <div className="project-form-backdrop" onClick={() => setIsModalOpen(false)}></div>
-          <div className={`project-form-panel is-open ${activeTab === 'journals' ? 'journal-editor-panel' : ''}`}>
-            <header className="project-form-header">
-              <div>
-                <p className="admin-page-eyebrow">
-                  {activeTab === 'projects' ? 'PORTFOLIO EDITOR' : 'JOURNAL EDITOR'}
-                </p>
-                <h2>
-                  {editingItem
-                    ? activeTab === 'projects' ? 'Edit Project' : 'Edit Post'
-                    : activeTab === 'projects' ? 'Add New Project' : 'Create New Post'}
-                </h2>
-              </div>
+      {/* FULL-VIEW BEHANCE PROJECT STUDIO OR JOURNAL MODAL */}
+      {isModalOpen && activeTab === 'projects' && (
+        <div className="project-studio-overlay" role="dialog" aria-modal="true" aria-label={editingItem ? 'Edit Project Studio' : 'Add New Project Studio'}>
+          {/* Sticky Studio Top Action Bar */}
+          <header className="project-studio-topbar">
+            <div className="project-studio-topbar-left">
               <button
                 type="button"
-                className="project-form-close"
+                className="project-studio-back-btn"
                 onClick={() => setIsModalOpen(false)}
               >
-                ×
+                ← Back to All Works
               </button>
-            </header>
+              <div className="project-studio-title-group">
+                <span className="project-studio-eyebrow">
+                  {editingItem ? 'EDIT PORTFOLIO WORK' : 'BEHANCE-STYLE PROJECT STUDIO'}
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                  <strong>{projectData.title?.trim() || 'Untitled Project'}</strong>
+                  <span className={`project-studio-status-pill ${projectData.is_published ? 'is-live' : 'is-draft'}`}>
+                    {projectData.is_published ? '● Published' : '○ Draft'}
+                  </span>
+                </div>
+              </div>
+            </div>
 
-            {activeTab === 'projects' ? (
-              /* MATCHED ADD NEW PROJECT FORM */
-              <form className="project-form" onSubmit={handleSave}>
-                <div className="admin-form-grid">
-                  {/* PROJECT TITLE */}
-                  <div className="admin-field admin-field-full">
-                    <label htmlFor="project-title">PROJECT TITLE</label>
-                    <input
-                      id="project-title"
-                      type="text"
-                      required
-                      placeholder="Enter project title"
-                      value={projectData.title}
-                      onChange={(e) => setProjectData({ ...projectData, title: e.target.value })}
-                    />
+            <div className="project-studio-topbar-right">
+              {formMessage && (
+                <span
+                  className="project-studio-feedback"
+                  style={{ color: formMessage.includes('Error') ? '#f87171' : '#4ade80' }}
+                >
+                  {formMessage}
+                </span>
+              )}
+              <button
+                type="button"
+                className="admin-secondary-button"
+                onClick={() => setIsModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="admin-secondary-button"
+                onClick={() => handleSave(null, false)}
+              >
+                Save as Draft
+              </button>
+              <button
+                type="submit"
+                form="behance-project-studio-form"
+                className="admin-primary-button"
+              >
+                {editingItem ? 'Update & Save Work' : 'Publish Project'}
+              </button>
+            </div>
+          </header>
+
+          {/* Two-Column Full-Screen Behance Studio Workspace */}
+          <form id="behance-project-studio-form" className="project-studio-workspace" onSubmit={(e) => handleSave(e, null)}>
+            {/* LEFT: VISUAL STORY & CASE STUDY CANVAS */}
+            <div className="project-studio-canvas">
+              <div className="project-studio-card">
+                <div className="admin-field admin-field-full">
+                  <label htmlFor="project-title">PROJECT TITLE *</label>
+                  <input
+                    id="project-title"
+                    type="text"
+                    required
+                    placeholder="Enter your artwork, campaign, or project title..."
+                    value={projectData.title}
+                    onChange={(e) => setProjectData({ ...projectData, title: e.target.value })}
+                    className="project-studio-title-input"
+                  />
+                </div>
+
+                <div className="admin-field admin-field-full" style={{ marginTop: '1rem' }}>
+                  <label htmlFor="project-description">SHORT OVERVIEW / SUBTITLE</label>
+                  <textarea
+                    id="project-description"
+                    rows={2}
+                    placeholder="Concise creative summary shown on gallery cards and viewer header..."
+                    value={projectData.description}
+                    onChange={(e) => setProjectData({ ...projectData, description: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Cover Media Frame */}
+              <div className="project-studio-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                  <div>
+                    <label htmlFor="project-image" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.08em', color: '#a1a1aa' }}>
+                      COVER ARTWORK / THUMBNAIL
+                    </label>
+                    <small style={{ color: '#71717a' }}>
+                      JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP).
+                    </small>
                   </div>
-
-                  {/* COVER IMAGE UPLOAD & DROP ZONE */}
-                  <div className="admin-field admin-field-full">
-                    <label htmlFor="project-image">COVER IMAGE UPLOAD</label>
-                    <input
-                      type="file"
-                      id="project-image"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          setUploadError('');
-                          setUploadingCover(true);
-                          try {
-                            const publicUrl = await uploadProjectAsset(file, 'project-covers');
-                            setProjectData((prev) => ({ ...prev, image_url: publicUrl }));
-                          } catch (err) {
-                            console.error(err);
-                            setUploadError(err.message || 'Cover upload failed.');
-                            e.target.value = '';
-                          } finally {
-                            setUploadingCover(false);
-                          }
+                  <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                    <label
+                      htmlFor="project-image"
+                      className="admin-secondary-button"
+                      style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      {uploadingCover ? 'Uploading...' : projectData.image_url ? 'Replace Cover Image' : 'Upload Cover Image'}
+                    </label>
+                    {projectData.image_url && (
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        onClick={() => setProjectData((prev) => ({ ...prev, image_url: '' }))}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    id="project-image"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setUploadError('');
+                        setUploadingCover(true);
+                        try {
+                          const publicUrl = await uploadProjectAsset(file, 'project-covers');
+                          setProjectData((prev) => ({ ...prev, image_url: publicUrl }));
+                        } catch (err) {
+                          console.error(err);
+                          setUploadError(err.message || 'Cover upload failed.');
+                          e.target.value = '';
+                        } finally {
+                          setUploadingCover(false);
                         }
-                      }}
-                    />
-                    <small>JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP). Leave empty when editing to keep current cover.</small>
+                      }
+                    }}
+                  />
+                </div>
 
-                    {uploadingCover && (
-                      <small style={{ color: '#3b82f6', marginTop: '0.4rem', display: 'block' }}>
-                        Optimizing & uploading cover image...
-                      </small>
-                    )}
-                    {uploadError && (
-                      <small style={{ color: '#f87171', marginTop: '0.4rem', display: 'block' }}>
-                        {uploadError}
-                      </small>
-                    )}
+                {uploadingCover && (
+                  <small style={{ color: '#60a5fa', marginBottom: '0.6rem', display: 'block' }}>
+                    Optimizing & uploading cover artwork...
+                  </small>
+                )}
+                {uploadError && (
+                  <small style={{ color: '#f87171', marginBottom: '0.6rem', display: 'block' }}>
+                    {uploadError}
+                  </small>
+                )}
 
-                    <div className="project-image-preview" style={{ marginTop: '10px' }}>
-                      {projectData.image_url ? (
-                        <img src={projectData.image_url} alt="Cover preview" />
-                      ) : (
-                        <span>Image preview drop zone</span>
-                      )}
+                <label htmlFor="project-image" className="project-studio-cover-frame" style={{ cursor: 'pointer' }}>
+                  {projectData.image_url ? (
+                    <img src={projectData.image_url} alt="Cover preview" />
+                  ) : (
+                    <div className="project-studio-cover-empty">
+                      <strong>Click to Upload Cover Image</strong>
+                      <span>Recommended high-resolution artwork or campaign key visual</span>
                     </div>
-                  </div>
+                  )}
+                </label>
+              </div>
 
-                  {/* CREATIVE TERRITORY & CATEGORY */}
-                  <div className="admin-field">
-                    <label htmlFor="project-work-type">CREATIVE TERRITORY</label>
-                    <select
-                      id="project-work-type"
-                      required
-                      value={projectData.work_type}
-                      onChange={(e) => {
-                        const newTerritory = e.target.value;
-                        const newCatList = TERRITORY_CATEGORIES_MAP[newTerritory] || [];
-                        setProjectData({
-                          ...projectData,
-                          work_type: newTerritory,
-                          category: newCatList[0] || '',
-                        });
-                      }}
-                    >
-                      <option value="">Select territory</option>
-                      <option value="Professional Works">Professional Works</option>
-                      <option value="Fine Arts">Fine Arts</option>
-                      <option value="Passion Works">Passion Works</option>
-                    </select>
-                  </div>
+              {/* Behance-Style Case Study Canvas */}
+              <div className="project-studio-card project-studio-editor-card">
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label htmlFor="project-full-content" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.08em', color: '#a1a1aa' }}>
+                    FULL CASE STUDY / MULTI-IMAGE STORY
+                  </label>
+                  <small style={{ color: '#71717a' }}>
+                    Build a multi-image Behance-style presentation, creative brief, process notes, or poetry lines.
+                  </small>
+                </div>
+                <RichTextEditor
+                  value={projectData.full_content}
+                  onChange={(newHtml) => setProjectData({ ...projectData, full_content: newHtml })}
+                  uploadFolder="project-inline"
+                  placeholder="Start building your case study: write concept notes, headings, or click the image button in the toolbar to insert multiple artworks..."
+                />
+              </div>
+            </div>
 
-                  <div className="admin-field">
-                    <label htmlFor="project-category">CATEGORY</label>
-                    <select
-                      id="project-category"
-                      required
-                      disabled={!projectData.work_type}
-                      value={projectData.category}
-                      onChange={(e) => setProjectData({ ...projectData, category: e.target.value })}
+            {/* RIGHT: STICKY PROJECT SETTINGS INSPECTOR */}
+            <aside className="project-studio-inspector">
+              <div className="project-studio-inspector-card">
+                <h3 className="project-studio-inspector-title">Project Settings</h3>
+
+                {/* CREATIVE TERRITORY & CATEGORY */}
+                <div className="admin-field">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label htmlFor="project-work-type">CREATIVE TERRITORY *</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowNewTerritoryInput((prev) => !prev)}
+                      style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}
                     >
-                      {!projectData.work_type ? (
-                        <option value="">Select creative territory first</option>
-                      ) : (
-                        currentCategories.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))
+                      {showNewTerritoryInput ? 'Cancel' : '+ New'}
+                    </button>
+                  </div>
+                  <select
+                    id="project-work-type"
+                    required
+                    value={projectData.work_type}
+                    onChange={(e) => {
+                      const newTerritory = e.target.value;
+                      const found = territories.find(
+                        (t) =>
+                          t.name.toLowerCase() === newTerritory.toLowerCase() ||
+                          (newTerritory === 'Professional' && t.name === 'Professional Works')
+                      );
+                      const newCatList = found?.categories || [];
+                      setProjectData({
+                        ...projectData,
+                        work_type: newTerritory,
+                        category: newCatList[0] || '',
+                      });
+                    }}
+                  >
+                    <option value="">Select territory</option>
+                    {territories.map((t) => (
+                      <option key={t.id || t.name} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                    {projectData.work_type &&
+                      !territories.some((t) => t.name === projectData.work_type) && (
+                        <option value={projectData.work_type}>{projectData.work_type}</option>
                       )}
-                    </select>
-                  </div>
+                  </select>
+                  {showNewTerritoryInput && (
+                    <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.45rem' }}>
+                      <input
+                        type="text"
+                        placeholder="New territory name..."
+                        value={inlineNewTerritory}
+                        onChange={(e) => setInlineNewTerritory(e.target.value)}
+                        style={{ flex: 1, minHeight: '36px' }}
+                      />
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        disabled={inlineTaxonomyBusy}
+                        onClick={handleQuickAddTerritory}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                  {/* YEAR & CLIENT */}
+                <div className="admin-field">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label htmlFor="project-category">CATEGORY *</label>
+                    {projectData.work_type && (
+                      <button
+                        type="button"
+                        onClick={() => setShowNewCategoryInput((prev) => !prev)}
+                        style={{ background: 'none', border: 'none', color: '#60a5fa', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}
+                      >
+                        {showNewCategoryInput ? 'Cancel' : '+ New'}
+                      </button>
+                    )}
+                  </div>
+                  <select
+                    id="project-category"
+                    required
+                    disabled={!projectData.work_type}
+                    value={projectData.category}
+                    onChange={(e) => setProjectData({ ...projectData, category: e.target.value })}
+                  >
+                    {!projectData.work_type ? (
+                      <option value="">Select creative territory first</option>
+                    ) : currentCategories.length === 0 ? (
+                      <option value="">Add a category using + New</option>
+                    ) : (
+                      currentCategories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  {showNewCategoryInput && projectData.work_type && (
+                    <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.45rem' }}>
+                      <input
+                        type="text"
+                        placeholder={`New category under ${projectData.work_type}...`}
+                        value={inlineNewCategory}
+                        onChange={(e) => setInlineNewCategory(e.target.value)}
+                        style={{ flex: 1, minHeight: '36px' }}
+                      />
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        disabled={inlineTaxonomyBusy}
+                        onClick={handleQuickAddCategory}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="project-studio-two-fields">
                   <div className="admin-field">
                     <label htmlFor="project-year">YEAR</label>
                     <input
                       id="project-year"
                       type="text"
-                      placeholder="e.g. 2024"
+                      placeholder="e.g. 2026"
                       value={projectData.project_year}
                       onChange={(e) => setProjectData({ ...projectData, project_year: e.target.value })}
                     />
                   </div>
-
                   <div className="admin-field">
-                    <label htmlFor="project-client">CLIENT / ORGANIZATION</label>
-                    <input
-                      id="project-client"
-                      type="text"
-                      placeholder="e.g. Self / Client Name"
-                      value={projectData.client_name}
-                      onChange={(e) => setProjectData({ ...projectData, client_name: e.target.value })}
-                    />
-                  </div>
-
-                  {/* BEHANCE & YOUTUBE URLS */}
-                  <div className="admin-field">
-                    <label htmlFor="project-behance">BEHANCE PROJECT URL</label>
-                    <input
-                      id="project-behance"
-                      type="url"
-                      placeholder="https://www.behance.net/gallery/..."
-                      value={projectData.behance_url}
-                      onChange={(e) => setProjectData({ ...projectData, behance_url: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="admin-field">
-                    <label htmlFor="project-video">YOUTUBE VIDEO URL</label>
-                    <input
-                      id="project-video"
-                      type="url"
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      value={projectData.video_url}
-                      onChange={(e) => setProjectData({ ...projectData, video_url: e.target.value })}
-                    />
-                  </div>
-
-                  {/* DISPLAY SORT ORDER */}
-                  <div className="admin-field admin-field-full">
-                    <label htmlFor="project-order">DISPLAY SORT ORDER</label>
+                    <label htmlFor="project-order">SORT ORDER</label>
                     <input
                       id="project-order"
                       type="number"
@@ -1188,78 +1796,85 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setProjectData({ ...projectData, sort_order: e.target.value })}
                     />
                   </div>
-
-                  {/* SHORT DESCRIPTION / SUBTITLE */}
-                  <div className="admin-field admin-field-full">
-                    <label htmlFor="project-description">SHORT DESCRIPTION / SUBTITLE</label>
-                    <textarea
-                      id="project-description"
-                      rows={3}
-                      placeholder="Write a brief overview of the project..."
-                      value={projectData.description}
-                      onChange={(e) => setProjectData({ ...projectData, description: e.target.value })}
-                    />
-                  </div>
-
-                  {/* FULL DETAILS / LITERATURE TEXT */}
-                  <div className="admin-field admin-field-full">
-                    <label htmlFor="project-full-content">FULL DETAILS / LITERATURE TEXT</label>
-                    <textarea
-                      id="project-full-content"
-                      rows={6}
-                      placeholder="Write detailed notes, poem lines or full literature text here..."
-                      value={projectData.full_content}
-                      onChange={(e) => setProjectData({ ...projectData, full_content: e.target.value })}
-                    />
-                    <small>Used for modal view and literature reader cards.</small>
-                  </div>
-
-                  {/* CHECKBOXES */}
-                  <div className="admin-field admin-field-full">
-                    <label className="admin-checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={projectData.is_featured}
-                        onChange={(e) => setProjectData({ ...projectData, is_featured: e.target.checked })}
-                      />
-                      <span>FEATURE THIS PROJECT IN PORTFOLIO GALLERY</span>
-                    </label>
-                  </div>
-
-                  <div className="admin-field admin-field-full">
-                    <label className="admin-checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={projectData.is_published}
-                        onChange={(e) => setProjectData({ ...projectData, is_published: e.target.checked })}
-                      />
-                      <span>PUBLISHED ON WEBSITE</span>
-                    </label>
-                  </div>
                 </div>
 
-                {formMessage && (
-                  <p className="project-form-message" data-state="info" style={{ marginTop: '1rem', color: formMessage.includes('Error') ? '#f87171' : '#4ade80' }}>
-                    {formMessage}
-                  </p>
-                )}
-
-                <div className="project-form-actions">
-                  <button
-                    type="button"
-                    className="project-secondary-button"
-                    onClick={() => setIsModalOpen(false)}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="admin-primary-button">
-                    Save Project
-                  </button>
+                <div className="admin-field">
+                  <label htmlFor="project-client">CLIENT / ORGANIZATION</label>
+                  <input
+                    id="project-client"
+                    type="text"
+                    placeholder="e.g. Self / Client Name"
+                    value={projectData.client_name}
+                    onChange={(e) => setProjectData({ ...projectData, client_name: e.target.value })}
+                  />
                 </div>
-              </form>
-            ) : (
-              /* JOURNAL FORM */
-              <form className="project-form" onSubmit={handleSave}>
+
+                <div className="admin-field">
+                  <label htmlFor="project-behance">BEHANCE / EXTERNAL LINK</label>
+                  <input
+                    id="project-behance"
+                    type="url"
+                    placeholder="https://www.behance.net/gallery/..."
+                    value={projectData.behance_url}
+                    onChange={(e) => setProjectData({ ...projectData, behance_url: e.target.value })}
+                  />
+                </div>
+
+                <div className="admin-field">
+                  <label htmlFor="project-video">YOUTUBE VIDEO EMBED URL</label>
+                  <input
+                    id="project-video"
+                    type="url"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    value={projectData.video_url}
+                    onChange={(e) => setProjectData({ ...projectData, video_url: e.target.value })}
+                  />
+                </div>
+
+                <div className="project-studio-toggles">
+                  <label className="admin-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={projectData.is_featured}
+                      onChange={(e) => setProjectData({ ...projectData, is_featured: e.target.checked })}
+                    />
+                    <span>FEATURE IN GALLERY</span>
+                  </label>
+
+                  <label className="admin-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={projectData.is_published}
+                      onChange={(e) => setProjectData({ ...projectData, is_published: e.target.checked })}
+                    />
+                    <span>PUBLISHED ON WEBSITE</span>
+                  </label>
+                </div>
+              </div>
+            </aside>
+          </form>
+        </div>
+      )}
+
+      {isModalOpen && activeTab === 'journals' && (
+        <>
+          <div className="project-form-backdrop" onClick={() => setIsModalOpen(false)}></div>
+          <div className="project-form-panel is-open journal-editor-panel">
+            <header className="project-form-header">
+              <div>
+                <p className="admin-page-eyebrow">JOURNAL EDITOR</p>
+                <h2>{editingItem ? 'Edit Post' : 'Create New Post'}</h2>
+              </div>
+              <button
+                type="button"
+                className="project-form-close"
+                onClick={() => setIsModalOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+
+            <form className="project-form" onSubmit={handleSave}>
                 <div className="admin-form-grid">
                   <div className="admin-field admin-field-full">
                     <label htmlFor="journal-title">TITLE</label>
@@ -1431,7 +2046,6 @@ export default function AdminDashboardPage() {
                   </button>
                 </div>
               </form>
-            )}
           </div>
         </>
       )}

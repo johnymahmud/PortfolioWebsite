@@ -8,11 +8,12 @@
   justify-content: center;
   gap: 18px;
   min-height: 50px;
-  padding: 14px 20px;
+  padding: 14px 22px;
   border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
   transition:
@@ -27,15 +28,15 @@
 }
 
 .button--primary {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
+  border-color: var(--button-bg, var(--text));
+  background: var(--button-bg, var(--text));
+  color: var(--button-text, var(--bg));
 }
 
 .button--primary:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #ffffff;
+  border-color: var(--button-hover-bg, var(--accent));
+  background: var(--button-hover-bg, var(--accent));
+  color: var(--button-hover-text, #ffffff);
 }
 
 .button--text {
@@ -44,7 +45,7 @@
 }
 
 .button--text:hover {
-  color: var(--text);
+  color: var(--hover-color, var(--text));
 }
 
 .text-link {
@@ -52,8 +53,9 @@
   align-items: center;
   gap: 12px;
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 12.5px);
+  font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
@@ -62,7 +64,7 @@
 }
 
 .text-link:hover {
-  color: var(--text);
+  color: var(--hover-color, var(--text));
 }
 
 .text-link span {

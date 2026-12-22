@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import MobileHeader from '@/components/layout/MobileHeader';
+import SiteHeader from '@/components/layout/SiteHeader';
+import SiteFooter from '@/components/layout/SiteFooter';
 import ProjectCard from '@/components/portfolio/ProjectCard';
 import ProjectViewerModal from '@/components/portfolio/ProjectViewerModal';
 import { fetchProjects } from '@/lib/supabase/projects';
-import { SITE_CONFIG } from '@/constants/site';
 
 export default function ATLPage() {
   const [projects, setProjects] = useState([]);
@@ -30,18 +29,7 @@ export default function ATLPage() {
 
   return (
     <>
-      <MobileHeader />
-      <header className="site-header">
-        <Link className="brand" href="/">
-          {SITE_CONFIG.name.toUpperCase()}<span>•</span>
-        </Link>
-        <nav className="site-nav">
-          <Link href="/">Home</Link>
-          <Link href="/work">See My Work</Link>
-          <Link href="/atl" className="is-active">ATL</Link>
-          <Link href="/journal">Journal</Link>
-        </nav>
-      </header>
+      <SiteHeader activeSection="work" />
 
       <main className="work-page-main">
         <section className="work-hero-section">
@@ -73,6 +61,7 @@ export default function ATLPage() {
       {selectedProject && (
         <ProjectViewerModal project={selectedProject} onClose={() => setSelectedProject(null)} />
       )}
+      <SiteFooter />
     </>
   );
 }

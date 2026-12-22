@@ -11,8 +11,9 @@
 ```mermaid
 graph TD
     subgraph TierA [Tier A: Public Presentation Layer]
-        PublicNav[Public Site Header - Zero Admin Links]
-        PublicPages[app/page.js, /work, /atl, /fine-arts, /journal]
+        PublicNav[SiteHeader & SiteFooter - Zero Admin Links]
+        PublicPages["app/page.js, /work, /work/[slug], /about, /cv, /journal"]
+        ProfileCtx[SiteProfileContext: Dynamic Theme, Font & Design Tokens]
         EngagementUI[components/engagement: ReactionButton, CommentSection, ShareToolbar]
         Modals[ProjectViewerModal, JournalReaderModal]
     end
@@ -20,32 +21,36 @@ graph TD
     subgraph TierB [Tier B: REST API Layer - /api/v1]
         ProjectsAPI[app/api/v1/projects & /id: GET, POST, PUT, PATCH, DELETE]
         JournalsAPI[app/api/v1/journals & /slug: GET, POST, PUT, PATCH, DELETE]
-        EngagementAPI[app/api/v1/reactions, /comments, /analytics/share]
+        ProfileTaxAPI[app/api/v1/profile, /territories, /contact]
+        EngagementAPI[app/api/v1/reactions, /comments, /analytics/*]
         NotifAPI[app/api/v1/notifications: GET, PATCH, DELETE]
-        ApiHelpers[lib/api-helpers.js: Response Formatter & Salted IP Hasher]
+        ApiHelpers[lib/api-helpers.js: Response Formatter, requireAdmin & Salted IP Hasher]
     end
 
     subgraph TierC [Tier C: Protected Admin Studio]
-        AdminApp[app/admin/page.js: Projects & Journal Studio]
-        ModerationStudio[Admin Comments Moderation: Approve / Reject / Delete]
+        AdminApp[app/admin/page.js: Sticky 3-Group Sidebar, All Works & Full-View Behance Studio]
+        StudioPanels[ProfileSectionShell, TerritoryManagerPanel, ContactInboxPanel, Moderation]
         NotifBell[components/admin/AdminNotificationBell: Realtime WebSocket Alert]
     end
 
     subgraph CloudBaaS [Cloud BaaS: Supabase PostgreSQL & Storage]
-        PostgreSQL[(PostgreSQL: 7 Tables with RLS & Indexes)]
+        PostgreSQL[(PostgreSQL: 10 Tables with Strict RLS & Indexes)]
         StorageBucket[Supabase Storage: portfolio-assets]
         RealtimeEngine[Supabase Realtime WebSocket Channel]
     end
 
+    ProfileCtx --> PublicPages
     PublicPages --> Modals
     Modals --> EngagementUI
     EngagementUI -->|HTTP POST/GET| EngagementAPI
     PublicPages -->|HTTP GET| ProjectsAPI
     PublicPages -->|HTTP GET| JournalsAPI
+    PublicPages -->|HTTP GET/POST| ProfileTaxAPI
 
     AdminApp --> ProjectsAPI
     AdminApp --> JournalsAPI
-    ModerationStudio --> EngagementAPI
+    StudioPanels --> ProfileTaxAPI
+    StudioPanels --> EngagementAPI
     NotifBell -->|Realtime WS| RealtimeEngine
 
     TierB --> PostgreSQL
@@ -60,19 +65,25 @@ graph TD
 PortfolioWebsite/
  ├── app/                                 <-- App Router Presentation & API Layer
  │   ├── layout.js                        <-- Root Shell, Fonts, Global CSS
- │   ├── page.js                          <-- Public Home Portfolio (/ )
- │   ├── work/page.js                     <-- Public Work Archive (/work)
+ │   ├── page.js                          <-- Dynamic Home Portfolio (/)
+ │   ├── about/page.js                    <-- Full Creative Dossier (/about)
+ │   ├── cv/page.js                       <-- Print-Ready Auto-CV (/cv)
+ │   ├── work/page.js                     <-- Dynamic Work Territories Hub (/work)
+ │   │   └── [slug]/page.js               <-- Dynamic Gallery for Any New Territory
  │   ├── atl/page.js                      <-- Public Commercial Portfolio (/atl)
  │   ├── fine-arts/page.js                <-- Public Fine Arts Gallery (/fine-arts)
  │   ├── passion-works/page.js            <-- Public Passion Projects (/passion-works)
  │   ├── professional-works/page.js       <-- Public Campaigns (/professional-works)
  │   ├── journal/page.js                  <-- Public Journal Essays (/journal)
- │   ├── admin/page.js                    <-- Admin Studio (/admin) with Comments Moderation
+ │   ├── admin/page.js                    <-- Auth-Protected Admin Studio (/admin)
  │   └── api/v1/                          <-- Standardized REST API Engine
  │       ├── projects/                    <-- Projects API (GET, POST)
  │       │   └── [id]/                    <-- Project Item API (GET, PUT, PATCH, DELETE)
  │       ├── journals/                    <-- Journals API (GET, POST)
  │       │   └── [slug]/                  <-- Journal Item API (GET, PUT, PATCH, DELETE)
+ │       ├── territories/                 <-- Dynamic Territories & Categories API
+ │       ├── profile/                     <-- Dynamic Identity, Career/CV & Theme API
+ │       ├── contact/                     <-- Contact Form & Inbox API
  │       ├── reactions/                   <-- Reactions API (GET, POST with Rate Limiting)
  │       ├── comments/                    <-- Comments API (GET, POST with Honeypot, PATCH, DELETE)
  │       ├── analytics/                   <-- Engagement Analytics Engine
@@ -80,22 +91,27 @@ PortfolioWebsite/
  │       │   └── overview/                <-- Aggregated Overview & Ranking API (GET)
  │       └── notifications/               <-- Notifications API (GET, PATCH, DELETE)
  ├── components/                          <-- Modular UI Components
- │   ├── admin/                           <-- Admin WYSIWYG & AdminNotificationBell
+ │   ├── admin/                           <-- Admin WYSIWYG, Territories, Inbox & NotificationBell
+ │   │   └── profile/                     <-- Modular Identity, Career/CV, Theme & Security Panels
+ │   ├── context/                         <-- SiteProfileContext (Theme, Font & Profile Provider)
  │   ├── engagement/                      <-- ReactionButton, CommentSection, ShareToolbar
  │   ├── journal/                         <-- Journal Cards & JournalReaderModal
- │   ├── layout/                          <-- Navigation, Header, MobileHeader
+ │   ├── layout/                          <-- Shared SiteHeader, SiteFooter & Sidebar
  │   └── portfolio/                       <-- Territory Gallery, Filters, ProjectViewerModal
  ├── lib/                                 <-- Core Library & Services
  │   ├── api-helpers.js                   <-- Uniform JSON Response, requireAdmin & IP Hasher
- │   └── supabase/                        <-- Client, Storage Optimizer & Schema-Safe Services
+ │   └── supabase/                        <-- Client, Storage Optimizer, Profile, Territories & Schema Utils
  ├── styles/                              <-- Modular CSS System
- │   ├── base.css, layout.css             <-- Design tokens, grid, reset
+ │   ├── base.css, layout.css             <-- Master CSS tokens, Single Variable Font presets, reset
+ │   ├── modules/                         <-- buttons, header, hero, identity, journey, contact, footer, work-gallery, project-viewer
+ │   ├── profile-cv.css                   <-- About dossier & A4 print-ready CV styles
  │   ├── engagement.css                   <-- Reactions, comments, share buttons styling
- │   └── admin/admin.css                  <-- Admin studio, KPI stats & analytics styles
+ │   └── admin/                           <-- Admin studio, sticky sidebar, KPI stats & Behance full-view studio styles
  ├── scripts/                             <-- Database SQL Migration Scripts
  │   ├── supabase-journal-setup.sql       <-- Projects & journals tables setup
  │   ├── supabase-engagement-setup.sql    <-- Reactions, comments, share_logs, notifications
- │   └── supabase-security-rls.sql        <-- Strict RLS, profiles.is_admin & Storage policies
+ │   ├── supabase-security-rls.sql        <-- Strict RLS, profiles.is_admin & Storage policies
+ │   └── supabase-profile-cv-setup.sql    <-- site_profile, contact_messages & work_territories
  └── documentation/                       <-- Memory Brain Kit Suite
 ```
 
