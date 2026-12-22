@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import ReactionButton from '@/components/engagement/ReactionButton';
 import ShareToolbar from '@/components/engagement/ShareToolbar';
 import CommentSection from '@/components/engagement/CommentSection';
+import { getOptimizedImageUrl, optimizeHtmlMediaUrls, normalizeGalleryImages, MEDIA_PRESETS } from '@/lib/media-url';
 
 /**
  * Robust YouTube Embed URL Extractor
@@ -58,6 +59,7 @@ export default function ProjectViewerModal({ project, onClose }) {
 
   if (!project) return null;
 
+  const gallerySlides = normalizeGalleryImages(project.gallery_images);
   const imageUrl = project.cover_image_url || project.image_url;
   const description = project.short_description || project.description;
   const fullText = project.full_description || project.full_content;
@@ -114,7 +116,11 @@ export default function ProjectViewerModal({ project, onClose }) {
         ) : (
           imageUrl && (
             <div className="project-viewer-image">
-              <img src={imageUrl} alt={project.title || 'Project image'} />
+              <img
+                src={getOptimizedImageUrl(imageUrl, MEDIA_PRESETS.modal)}
+                alt={project.title || 'Project image'}
+                decoding="async"
+              />
             </div>
           )
         )}
@@ -131,11 +137,29 @@ export default function ProjectViewerModal({ project, onClose }) {
 
           {description && <p className="viewer-description">{description}</p>}
 
+          {gallerySlides.length > 0 && (
+            <div className="viewer-gallery-stack">
+              {gallerySlides.map((item, idx) => (
+                <figure key={`${item.url}-${idx}`} className="viewer-gallery-figure">
+                  <img
+                    src={getOptimizedImageUrl(item.url, MEDIA_PRESETS.modal)}
+                    alt={item.caption || `${project.title || 'Project'} slide ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  {item.caption && (
+                    <figcaption className="viewer-gallery-caption">{item.caption}</figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+          )}
+
           {fullText && (
             /<[a-z][\s\S]*>/i.test(fullText) ? (
               <div
                 className="viewer-case-study"
-                dangerouslySetInnerHTML={{ __html: fullText }}
+                dangerouslySetInnerHTML={{ __html: optimizeHtmlMediaUrls(fullText, MEDIA_PRESETS.modal) }}
               />
             ) : (
               <div

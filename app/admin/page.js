@@ -2,17 +2,20 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, List } from 'lucide-react';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import AdminNotificationBell from '@/components/admin/AdminNotificationBell';
 import TerritoryManagerPanel from '@/components/admin/TerritoryManagerPanel';
 import ContactInboxPanel from '@/components/admin/ContactInboxPanel';
+import ProjectGalleryUploader from '@/components/admin/ProjectGalleryUploader';
+import ProjectViewerModal from '@/components/portfolio/ProjectViewerModal';
 import ProfileSectionShell from '@/components/admin/profile/ProfileSectionShell';
 import { supabase, getAdminAuthHeaders } from '@/lib/supabase/client';
 import { fetchProjects, createProject, updateProject, deleteProject, uploadProjectAsset } from '@/lib/supabase/projects';
 import { fetchJournals, createJournal, updateJournal, deleteJournal, uploadJournalAsset } from '@/lib/supabase/journals';
 import { fetchSiteProfile, DEFAULT_SITE_PROFILE } from '@/lib/supabase/profile';
 import { fetchTerritories, DEFAULT_TERRITORIES } from '@/lib/supabase/territories';
+import { getOptimizedImageUrl, MEDIA_PRESETS, normalizeGalleryImages } from '@/lib/media-url';
 
 const PROFILE_TABS = new Set(['identity', 'career', 'appearance', 'security']);
 const KPI_TABS = new Set(['projects', 'journals', 'comments', 'analytics']);
@@ -111,6 +114,8 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [previewProject, setPreviewProject] = useState(null);
+  const [projectViewMode, setProjectViewMode] = useState('list');
   const [formMessage, setFormMessage] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -125,6 +130,7 @@ export default function AdminDashboardPage() {
     description: '',
     full_content: '',
     image_url: '',
+    gallery_images: [],
     behance_url: '',
     video_url: '',
     sort_order: 1,
@@ -467,6 +473,7 @@ export default function AdminDashboardPage() {
           description: item.short_description || item.description || '',
           full_content: item.full_description || item.full_content || '',
           image_url: item.cover_image_url || item.image_url || '',
+          gallery_images: normalizeGalleryImages(item.gallery_images),
           behance_url: item.behance_url || '',
           video_url: item.video_url || '',
           sort_order: item.sort_order || 1,
@@ -484,6 +491,7 @@ export default function AdminDashboardPage() {
           description: '',
           full_content: '',
           image_url: '',
+          gallery_images: [],
           behance_url: '',
           video_url: '',
           sort_order: 1,
@@ -541,6 +549,7 @@ export default function AdminDashboardPage() {
         }
         const rawPayload = {
           title: projectData.title,
+          slug: editingItem?.slug || undefined,
           work_type: projectData.work_type,
           category: projectData.category,
           project_year: projectData.project_year,
@@ -553,6 +562,7 @@ export default function AdminDashboardPage() {
           full_description: projectData.full_content,
           cover_image_url: projectData.image_url,
           image_url: projectData.image_url,
+          gallery_images: Array.isArray(projectData.gallery_images) ? projectData.gallery_images : [],
           behance_url: projectData.behance_url,
           video_url: projectData.video_url,
           sort_order: parseInt(projectData.sort_order, 10) || 1,
@@ -1085,22 +1095,44 @@ export default function AdminDashboardPage() {
                 );
               })}
             </div>
-            <input
-              type="search"
-              placeholder="Search title, category, client..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                minWidth: '240px',
-                minHeight: '38px',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '8px',
-                border: '1px solid rgba(255,255,255,0.14)',
-                background: 'rgba(255,255,255,0.04)',
-                color: '#f4f4f5',
-                fontSize: '0.85rem',
-              }}
-            />
+            <div className="admin-toolbar-right">
+              <div className="admin-view-toggle" role="group" aria-label="Project layout view">
+                <button
+                  type="button"
+                  className={`admin-view-toggle-btn ${projectViewMode === 'list' ? 'is-active' : ''}`}
+                  onClick={() => setProjectViewMode('list')}
+                  title="List view"
+                >
+                  <List size={15} />
+                  <span>List</span>
+                </button>
+                <button
+                  type="button"
+                  className={`admin-view-toggle-btn ${projectViewMode === 'grid' ? 'is-active' : ''}`}
+                  onClick={() => setProjectViewMode('grid')}
+                  title="Visual Grid view"
+                >
+                  <LayoutGrid size={15} />
+                  <span>Grid</span>
+                </button>
+              </div>
+              <input
+                type="search"
+                placeholder="Search title, category, client..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  minWidth: '240px',
+                  minHeight: '38px',
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(255,255,255,0.14)',
+                  background: 'rgba(255,255,255,0.04)',
+                  color: '#f4f4f5',
+                  fontSize: '0.85rem',
+                }}
+              />
+            </div>
           </section>
         ) : activeTab === 'journals' ? (
           <section
@@ -1165,19 +1197,33 @@ export default function AdminDashboardPage() {
           </div>
 
           {activeTab === 'projects' ? (
-            <div className="dashboard-project-list">
+            <div className={projectViewMode === 'grid' ? 'dashboard-project-grid' : 'dashboard-project-list'}>
               {filteredProjects.length === 0 ? (
-                <p style={{ color: 'var(--muted)', padding: '2rem', textAlign: 'center' }}>
+                <p style={{ color: 'var(--muted)', padding: '2rem', textAlign: 'center', gridColumn: '1 / -1' }}>
                   No projects match your current filter or search.
                 </p>
               ) : (
                 filteredProjects.map((project) => {
                   const isPub = project.is_published ?? true;
+                  const gallerySlides = normalizeGalleryImages(project.gallery_images);
                   return (
-                    <article key={project.id} className="dashboard-project-item">
+                    <article
+                      key={project.id}
+                      className="dashboard-project-item is-clickable"
+                      onClick={(e) => {
+                        if (e.target.closest('.dashboard-project-actions')) return;
+                        handleOpenModal(project);
+                      }}
+                      title="Click card to open in Project Studio"
+                    >
                       <div className="dashboard-project-image">
                         {project.cover_image_url || project.image_url ? (
-                          <img src={project.cover_image_url || project.image_url} alt={project.title} />
+                          <img
+                            src={getOptimizedImageUrl(project.cover_image_url || project.image_url, MEDIA_PRESETS.thumb)}
+                            alt={project.title}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <span>No Media</span>
                         )}
@@ -1195,7 +1241,34 @@ export default function AdminDashboardPage() {
                           <span className="metric-pill pill-likes" title="Total Likes">❤️ {analyticsData?.item_metrics?.[project.id]?.reactions ?? 0}</span>
                           <span className="metric-pill pill-comments" title="Total Comments">💬 {analyticsData?.item_metrics?.[project.id]?.comments ?? 0}</span>
                           <span className="metric-pill pill-shares" title="Total Shares">🔗 {analyticsData?.item_metrics?.[project.id]?.shares ?? 0}</span>
+                          {gallerySlides.length > 0 && (
+                            <span className="metric-pill dashboard-slide-badge" title="Behance Gallery Slides">
+                              🖼️ {gallerySlides.length} {gallerySlides.length === 1 ? 'Slide' : 'Slides'}
+                            </span>
+                          )}
                         </div>
+
+                        {gallerySlides.length > 0 && (
+                          <div className="dashboard-gallery-strip" aria-label={`${gallerySlides.length} gallery slides`}>
+                            {gallerySlides.slice(0, 5).map((slide, idx) => (
+                              <div
+                                key={`${project.id}-slide-${idx}`}
+                                className="dashboard-gallery-thumb"
+                                title={slide.caption || `Slide ${idx + 1}`}
+                              >
+                                <img
+                                  src={getOptimizedImageUrl(slide.url, MEDIA_PRESETS.thumb)}
+                                  alt={slide.caption || `${project.title} slide ${idx + 1}`}
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              </div>
+                            ))}
+                            {gallerySlides.length > 5 && (
+                              <span className="dashboard-gallery-more">+{gallerySlides.length - 5}</span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="dashboard-project-actions">
@@ -1203,7 +1276,10 @@ export default function AdminDashboardPage() {
                           type="button"
                           className="admin-secondary-button"
                           disabled={togglingId === project.id}
-                          onClick={() => handleToggleProjectPublish(project)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleProjectPublish(project);
+                          }}
                           style={{
                             color: isPub ? '#4ade80' : '#fcd34d',
                             borderColor: isPub ? 'rgba(74,222,128,0.35)' : 'rgba(252,211,77,0.35)',
@@ -1215,14 +1291,32 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           className="admin-secondary-button"
-                          onClick={() => handleOpenModal(project)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewProject(project);
+                          }}
+                          title="Preview live Behance-style view"
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Eye size={14} /> Preview
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-secondary-button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenModal(project);
+                          }}
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           className="admin-danger-button"
-                          onClick={() => handleDelete(project.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(project.id);
+                          }}
                         >
                           Delete
                         </button>
@@ -1245,7 +1339,12 @@ export default function AdminDashboardPage() {
                     <article key={journal.id} className="dashboard-project-item">
                       <div className="dashboard-project-image">
                         {journal.cover_image_url || journal.cover_image ? (
-                          <img src={journal.cover_image_url || journal.cover_image} alt={journal.title} />
+                          <img
+                            src={getOptimizedImageUrl(journal.cover_image_url || journal.cover_image, MEDIA_PRESETS.thumb)}
+                            alt={journal.title}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <span>No Media</span>
                         )}
@@ -1564,7 +1663,7 @@ export default function AdminDashboardPage() {
                       COVER ARTWORK / THUMBNAIL
                     </label>
                     <small style={{ color: '#71717a' }}>
-                      JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP).
+                      JPG, PNG, WebP or GIF (Max 12 MB — Cloudinary CDN + WebP optimized).
                     </small>
                   </div>
                   <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
@@ -1623,7 +1722,11 @@ export default function AdminDashboardPage() {
 
                 <label htmlFor="project-image" className="project-studio-cover-frame" style={{ cursor: 'pointer' }}>
                   {projectData.image_url ? (
-                    <img src={projectData.image_url} alt="Cover preview" />
+                    <img
+                      src={getOptimizedImageUrl(projectData.image_url, MEDIA_PRESETS.card)}
+                      alt="Cover preview"
+                      decoding="async"
+                    />
                   ) : (
                     <div className="project-studio-cover-empty">
                       <strong>Click to Upload Cover Image</strong>
@@ -1632,6 +1735,12 @@ export default function AdminDashboardPage() {
                   )}
                 </label>
               </div>
+
+              {/* Behance Multi-Image Gallery Stack */}
+              <ProjectGalleryUploader
+                images={projectData.gallery_images}
+                onChange={(nextImages) => setProjectData((prev) => ({ ...prev, gallery_images: nextImages }))}
+              />
 
               {/* Behance-Style Case Study Canvas */}
               <div className="project-studio-card project-studio-editor-card">
@@ -1982,7 +2091,7 @@ export default function AdminDashboardPage() {
                         }
                       }}
                     />
-                    <small>JPG, PNG, WebP or GIF (Max 5 MB — auto-optimized to WebP).</small>
+                    <small>JPG, PNG, WebP or GIF (Max 12 MB — Cloudinary CDN + WebP optimized).</small>
 
                     {uploadingCover && (
                       <small style={{ color: '#3b82f6', marginTop: '0.4rem', display: 'block' }}>
@@ -2134,6 +2243,13 @@ export default function AdminDashboardPage() {
             </form>
           </div>
         </>
+      )}
+
+      {previewProject && (
+        <ProjectViewerModal
+          project={previewProject}
+          onClose={() => setPreviewProject(null)}
+        />
       )}
     </div>
   );

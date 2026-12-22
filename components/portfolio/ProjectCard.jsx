@@ -1,7 +1,10 @@
 'use client';
 
+import { getOptimizedImageUrl, MEDIA_PRESETS } from '@/lib/media-url';
+
 export default function ProjectCard({ project, onClick }) {
-  const thumbnail = project.cover_image_url || project.image_url || '/assets/images/placeholder.jpg';
+  const rawThumbnail = project.cover_image_url || project.image_url || '/assets/images/placeholder.jpg';
+  const thumbnail = getOptimizedImageUrl(rawThumbnail, MEDIA_PRESETS.card);
   const categoryLabel = `${project.work_type || 'Territory'} · ${project.category || 'General'}`;
 
   return (
@@ -22,6 +25,7 @@ export default function ProjectCard({ project, onClick }) {
           src={thumbnail}
           alt={project.title || 'Portfolio Work'}
           loading="lazy"
+          decoding="async"
           className="project-card-image"
         />
         <div className="project-card-overlay">

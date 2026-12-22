@@ -3,7 +3,7 @@
 **Project Title:** Shah Mahmud Portfolio Website & Creative Platform  
 **Owner:** Shah Mahmud (Multidisciplinary Visual Artist, Art Director & Creative Strategist)  
 **Repository:** `PortfolioWebsite`  
-**Current Active Branch:** `main` (Single-User Beta Baseline → Future Phase 7 Multi-Tenant SaaS)  
+**Current Phase & Strategy:** `feat/cloudinary-media-cdn` → Merge to `main` after UI/UX & Refactoring Polish → Single-User Beta on Vercel → Future Phase 7 Two-Plane Commercial SaaS  
 
 ---
 
@@ -48,7 +48,9 @@ The primary objective of this project is to build an international-grade, visual
 
 6. **Admin Content Management & Behance-Style Studio (`/admin`):**
    - Sticky 3-group compact sidebar (`All Works`, `＋ Add New Project` quick-action, `Journal`, `Territories & Categories`, `Comments Moderation`, `Engagement Analytics`, `Contact Inbox`, `Identity, Hero & Contact`, `Career, Education & CV`, `Theme & Typography`, `Account & Security`).
-   - **Behance-Style Full-View Project Studio:** Two-column full-screen workspace (`Project Title`, `Cover Artwork`, `RichTextEditor` multi-image case study canvas on the left; sticky Taxonomy, Metadata, Links & Visibility inspector on the right; sticky top action bar with Draft/Publish controls).
+   - **All Works Visual Hub:** Clickable project cards opening Project Studio directly, live in-Admin **`Preview`** modal (`ProjectViewerModal`), mini gallery thumbnail strips (`54×38px` up to 5 slides + slide count badge), and instant **`List ↔ Grid`** Behance card view toggle.
+   - **Behance-Style Full-View Project Studio:** Two-column full-screen workspace (`Project Title`, `Cover Artwork`, `ProjectGalleryUploader` multi-image slide stack with `176×112` previews, drag-and-drop & captions, and `RichTextEditor` multi-image case study canvas on the left; sticky Territory, Category, Metadata, Links & Visibility inspector on the right; sticky top action bar with Draft/Publish controls).
+   - **Hybrid Cloudinary + Supabase Media Pipeline:** Signed CDN image delivery (`f_auto,q_auto`, Max 12 MB) paired with Supabase Storage for PDF CVs (`cv/`) and legacy backward compatibility.
    - **Zero-Hardcode Theme & Typography Studio:** Single Variable Font presets, typography scale/weight controls, explicit Font Color Scopes (`--heading-color`, `--text`, `--body-color`, `--muted` with quick Crisp White `#ffffff` option), and full custom surface/border/hover/button color overrides.
 
 ---
@@ -62,7 +64,12 @@ The primary objective of this project is to build an international-grade, visual
 
 ---
 
-## 🚀 5. Single-User Beta Strategy → Future Commercial Multi-Tenant SaaS Architecture
+## 🚀 5. Business Model & Expansion Strategy: Single-User Beta → Two-Plane Commercial SaaS
 
-- **Current Phase (Single-User Beta & Personal Production):** Operated exclusively by one creator/admin (`public.profiles.is_admin`) with zero multi-tenant complexity overhead, while keeping all UI, themes, typography, territories, and CV data 100% decoupled via `site_profile` + `work_territories` + JSON Blueprint export/import.
-- **Future Phase 7 (Behance-Style Multi-User Commercial SaaS):** Once Beta is battle-tested in production, the decoupled baseline evolves cleanly into a multi-creator platform by introducing `owner_id` / `tenant_id` columns & ownership RLS (`owner_id = auth.uid()`), dynamic creator handles (`/[username]`), a global **Discover / Explore Feed**, per-creator Cloudinary/Storage folders (`/{user_id}/...`), and subscription tier gating.
+- **Pre-Launch Quality Gate (Current Focus before Vercel Deploy):** Before deploying to Vercel for live Beta testing, complete planned fixing, refactoring, UI/UX polishing, Featured Showcase, and `/journal/[slug]` SEO routes locally.
+- **Stage 1 — Single-User Beta & Personal Production (Portfolio-First Validation):** Operated exclusively by one creator/admin (`public.profiles.is_admin`) in real production on Vercel to validate speed, Cloudinary CDN workflow, Behance gallery UX, and CMS stability before inviting public users.
+- **Modular 5-Plane Isolation Guarantee:** Public Showcase (`/`), Creator CMS Dashboard (`/admin`), Platform Control Panel (`/super-admin`), Billing & Payment Gateways (`/api/v1/billing/*`), and Infrastructure Adapters (`lib/*`) remain strictly separated so modifying any module or UI/UX never breaks another plane.
+- **Stage 2 — Commercial Multi-Tenant SaaS & Template Ecosystem (Phase 7):**
+  1. **Creator CMS Dashboard (For Every Registered User):** Every subscriber/registered creator receives this exact CMS Studio scoped strictly to their `owner_id` (`/[username]` or custom domain + Global Behance-style Discover Feed + isolated `/{user_id}/` Cloudinary/Storage folders).
+  2. **Company / Platform Super-Admin Control Panel (`/super-admin`):** Completely separate platform owner master dashboard featuring **User Registry**, **Audit Logs**, **System Activity Monitoring**, **Abuse/Content Moderation**, and **Media/Bandwidth Quota Control**.
+  3. **Commercial Monetization (Templates + Subscriptions via `lib/billing/*`):** Dual revenue model — selling turnkey customizable portfolio template blueprints (via JSON Blueprint + Theme/Token engine) AND recurring SaaS creator tiers (`Free`, `Pro`, `Studio`) powered by pluggable payment gateways (**Stripe**, **SSLCommerz**, **bKash**, **Paddle**).

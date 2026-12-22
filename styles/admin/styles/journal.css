@@ -969,6 +969,118 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Behance Multi-Image Gallery Uploader */
+.project-gallery-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  background: #09090b;
+  color: #d4d4d8;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.project-gallery-dropzone:hover,
+.project-gallery-dropzone.is-dragging {
+  border-color: #60a5fa;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.project-gallery-dropzone span {
+  font-size: 0.8rem;
+  color: #71717a;
+}
+
+.project-gallery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.project-gallery-item {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0d0d11;
+}
+
+.project-gallery-item-media {
+  position: relative;
+  width: 176px;
+  height: 112px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #18181b;
+}
+
+@media (max-width: 640px) {
+  .project-gallery-item {
+    grid-template-columns: 1fr;
+  }
+
+  .project-gallery-item-media {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.project-gallery-item-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.project-gallery-item-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #f4f4f5;
+  font-family: "DM Mono", monospace;
+  font-size: 0.68rem;
+}
+
+.project-gallery-item-body input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141418;
+  color: #f4f4f5;
+  font-size: 0.86rem;
+}
+
+.project-gallery-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@media (max-width: 720px) {
+  .project-gallery-item {
+    grid-template-columns: 1fr;
+  }
+  .project-gallery-item-media {
+    width: 100%;
+    height: 160px;
+  }
+}
+
 @media (max-width: 1040px) {
   .project-studio-workspace {
     grid-template-columns: 1fr;

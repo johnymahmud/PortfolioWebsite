@@ -4,6 +4,7 @@ import Link from 'next/link';
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { useSiteProfile } from '@/components/context/SiteProfileContext';
+import { getOptimizedImageUrl, MEDIA_PRESETS } from '@/lib/media-url';
 
 export default function AboutPage() {
   const { profile } = useSiteProfile();
@@ -52,8 +53,9 @@ export default function AboutPage() {
 
             <aside className="about-portrait-card">
               <img
-                src={profile?.profile_photo_url || '/assets/images/johnymahmud.jpg'}
+                src={getOptimizedImageUrl(profile?.profile_photo_url || '/assets/images/johnymahmud.jpg', MEDIA_PRESETS.card)}
                 alt={profile?.full_name || 'Shah Mahmud'}
+                decoding="async"
               />
               <div className="about-portrait-meta">
                 <strong>{profile?.full_name || 'Shah Mahmud'}</strong>

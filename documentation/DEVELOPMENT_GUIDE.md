@@ -1,7 +1,7 @@
 # 🛠️ Development & Environment Setup Guide
 
 **Project Directory:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite`)  
-**Current Active Branch:** `main`  
+**Current Active Branch:** `feat/cloudinary-media-cdn` (pre-merge feature branch; mainline: `main`)  
 
 ---
 
@@ -9,7 +9,8 @@
 
 - **Node.js:** v20.0.0 or higher (v24.x tested & verified)
 - **Package Manager:** `npm` (v10.x or higher)
-- **Supabase Cloud Project:** Active PostgreSQL Database + Storage Bucket (`portfolio-assets`)
+- **Supabase Cloud Project:** Active PostgreSQL Database + Storage Bucket (`portfolio-assets` for PDFs)
+- **Cloudinary Media CDN:** Active Image Upload & Responsive CDN (`CLOUDINARY_*` server keys)
 - **Code Editor:** VS Code / Antigravity IDE
 
 ---
@@ -36,12 +37,15 @@ Once started, open your browser and navigate to:
    ```bash
    cp .env.example .env.local
    ```
-2. Ensure the active Supabase Publishable Key and URL are set:
+2. Ensure the active Supabase & Cloudinary variables are set:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://uytqxpxbwzspxqffdgxv.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_mciDuuNRVSe-eZUkOe5AEA_VlmpDFeP
+   CLOUDINARY_CLOUD_NAME=<your-cloud-name>
+   CLOUDINARY_API_KEY=<your-api-key>
+   CLOUDINARY_API_SECRET=<your-api-secret>
    ```
-3. *Note: `.env.local` is strictly ignored by Git in `.gitignore` to protect credentials.*
+3. *Note: `.env.local` is strictly ignored by Git in `.gitignore` to protect server secrets (`CLOUDINARY_API_SECRET`, Turnstile secret, IP salt).*
 
 ---
 
@@ -61,6 +65,9 @@ When setting up a new Supabase project or verifying tables, run these scripts in
 4. **Profile, Auto-CV, Contact Inbox & Dynamic Taxonomy:**  
    Execute: [scripts/supabase-profile-cv-setup.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-profile-cv-setup.sql)  
    *(Creates `site_profile`, `contact_messages`, `work_territories` with default seeds & Strict RLS).*
+5. **Project Gallery JSONB Upgrade (Optional / Recommended):**  
+   Execute: [scripts/supabase-projects-gallery.sql](file:///d:/Personal/PortfolioWebsite/scripts/supabase-projects-gallery.sql)  
+   *(Upgrades `projects.gallery_images` from `TEXT[]` to `JSONB` with GIN index; note `normalizeGalleryImages()` in `lib/media-url.js` supports both formats seamlessly).*
 
 ---
 
@@ -80,6 +87,7 @@ All REST endpoints return uniform JSON responses:
 - **Profile, CV & Theme:** `GET /api/v1/profile`, `PUT /api/v1/profile`, `PATCH /api/v1/profile`
 - **Contact Inbox:** `GET /api/v1/contact`, `POST /api/v1/contact` (Honeypot protected), `PATCH /api/v1/contact`, `DELETE /api/v1/contact?id=...`
 - **Dynamic Territories:** `GET /api/v1/territories`, `POST /api/v1/territories`, `PATCH /api/v1/territories/:id`, `DELETE /api/v1/territories/:id`
+- **Media CDN:** `POST /api/v1/media/upload` (Server-Signed Cloudinary Image Upload), `POST/DELETE /api/v1/media/delete` (Cloudinary Asset Destroy)
 
 ---
 

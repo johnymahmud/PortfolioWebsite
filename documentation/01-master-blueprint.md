@@ -99,8 +99,9 @@ The goal is to make them trust my creative thinking.
 - [x] **Database RLS Hardening:** সুপাবেজের প্রতিটি টেবিলের জন্য কঠোর Row Level Security (RLS) পলিসি অডিট ও ভেরিফিকেশন (`scripts/supabase-security-rls.sql` ও `scripts/supabase-profile-cv-setup.sql`)।
 
 ## 🚀 Production Hosting & Infrastructure (ক্লাউড ও ডেপ্লয়মেন্ট আর্কিটেকচার)
-- [ ] **Hosting Platform:** **Vercel Production Environment** (Next.js App Router-এর অপটিমাইজড পারফরম্যান্স, অটোমেটিক গিটহাব সিআই/সিডি এবং গ্লোবাল এজ নেটওয়ার্ক)।
-- [ ] **Database & Media Storage:** **Supabase Cloud** (PostgreSQL + Auth + Realtime + PDF Storage) ও **Cloudinary CDN Adapter** (ছবি অপটিমাইজেশন ও ফাস্ট ডেলিভারি)।
+- [ ] **Pre-Deploy Fixing, Refactoring & UI/UX Polish Sprint (Held Before Vercel):** ভার্সেল এ লাইভ ডেপ্লয় করার আগে লোকাল এনভায়রনমেন্টে UI/UX পলিশ, কোড রিফ্যাক্টরিং, Featured Showcase এবং `/journal/[slug]` সম্পন্ন করা হবে।
+- [ ] **Hosting Platform:** **Vercel Production Environment** (Next.js App Router-এর অপটিমাইজড পারফরম্যান্স, অটোমেটিক গিটহাব সিআই/সিডি এবং গ্লোবাল এজ নেটওয়ার্ক — পলিশ শেষে ডিপ্লয়)।
+- [x] **Database & Hybrid Media CDN:** **Supabase Cloud** (PostgreSQL + Auth + Realtime + PDF Storage) ও **Cloudinary CDN Adapter** (Signed `/api/v1/media/*` + `f_auto,q_auto` + Behance Multi-Image Vertical Stack)।
 - [ ] **Domain & DNS Management:** **Cloudflare DNS & Proxy** — কাস্টম ডোমেইন কানেকশন, অটোমেটিক SSL/TLS এনক্রিপশন ও ডিডস (DDoS) প্রটেকশন।
 - [ ] **Secrets & Environment Governance:** প্রোডাকশনে সুপাবেজ Anon Key নিরাপদে রাখা, Service Role / Cloudinary API Secret শুধু ব্যাকএন্ডে রাখা এবং কোনো সংবেদনশীল কি যাতে ফ্রন্টএন্ডে এক্সপোজ না হয় তা কঠোরভাবে নিশ্চিত করা।
 
@@ -108,7 +109,9 @@ The goal is to make them trust my creative thinking.
 - [x] **Admin Route Guard:** `/admin` ড্যাশবোর্ডে প্রবেশের জন্য সুপাবেজ Auth-ভিত্তিক সিকিউর লগইন সিস্টেম ও সেশন গার্ড (`requireAdmin` + `profiles.is_admin`) স্থাপন।
 - [ ] **Live Notification Dispatch:** কমেন্ট, রিয়্যাকশন ও শেয়ারের রিয়েলটাইম ড্যাশবোর্ড অ্যালার্টের পাশাপাশি অ্যাডমিনের জন্য ইমেইল নোটিফিকেশন সিস্টেম ইন্টিগ্রেশন (Resend API / Supabase Database Webhooks)।
 
-## 🌐 Future Commercial Multi-Tenant SaaS Expansion (Behance-Like Creator Platform)
+## 🌐 Future Commercial Multi-Tenant SaaS Expansion (Two-Plane Modular Platform)
 - [ ] **Single-User Beta Validation First:** প্রথমে একক ক্রিয়েটর পোর্টফোলিও হিসেবে লাইভ বেটা চালিয়ে পারফরম্যান্স, CMS ওয়ার্কফ্লো ও ইউজার এক্সপেরিয়েন্স যাচাই।
-- [ ] **Multi-Tenant Data Isolation:** পরবর্তীতে বাণিজ্যিক SaaS-এ রূপান্তরের জন্য প্রতিটি প্রজেক্ট, জার্নাল, প্রোফাইল ও ট্যাক্সোনমি টেবিলে `owner_id` / `tenant_id`, ইউনিক `username` রাউটিং (`/[username]`), পাবলিক Discover ফিড, মিডিয়া কোটা ও সাবস্ক্রিপশন বিলিং যুক্ত করা।
+- [ ] **Creator CMS Dashboard (প্রতিটি রেজিস্টার্ড ইউজারের জন্য):** `owner_id` / `username` আইসোলেশন ও `/{user_id}/` স্টোরেজ পাথ যোগ করে প্রতিটি রেজিস্টার্ড ইউজারকে বর্তমান একই CMS স্টুডিও ও `/[username]` পাবলিক পোর্টফোলিও (এবং গ্লোবাল Discover ফিড) প্রদান।
+- [ ] **Platform Super-Admin Control Panel (`/super-admin`):** কোম্পানির জন্য সম্পূর্ণ আলাদা মাস্টার কন্ট্রোল প্যানেল — **User Registry**, **Audit Logs**, **System Monitoring**, **Moderation**, এবং **Storage/CDN Quota Control**।
+- [ ] **Pluggable Payment Gateway & Billing Adapter:** যেকোনো পেমেন্ট মেথড (**Stripe**, **SSLCommerz**, **bKash**, **Paddle**) ও টেমপ্লেট সেলিং / সাবস্ক্রিপশন প্ল্যান আলাদা মডিউল (`lib/billing/*`) হিসেবে সংযুক্ত করা যাতে অন্য কোনো মডিউলে প্রভাব না পড়ে।
 

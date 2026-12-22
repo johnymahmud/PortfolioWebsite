@@ -145,6 +145,148 @@
   border-color: rgba(255, 255, 255, 0.28);
 }
 
+.dashboard-project-item.is-clickable {
+  cursor: pointer;
+}
+
+.dashboard-project-item.is-clickable:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: #16161b;
+  transform: translateY(-1px);
+}
+
+/* All Works Toolbar & List/Grid View Toggle */
+.admin-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.admin-view-toggle-btn:hover {
+  color: #f4f4f5;
+}
+
+.admin-view-toggle-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+/* Dashboard Visual Grid View (Behance Card Mode) */
+.dashboard-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.1rem;
+  margin-top: 1.5rem;
+}
+
+.dashboard-project-grid .dashboard-project-item {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.dashboard-project-grid .dashboard-project-image {
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.dashboard-project-grid .dashboard-project-content h3 {
+  font-size: 1.08rem;
+  line-height: 1.3;
+}
+
+.dashboard-project-grid .dashboard-project-actions {
+  width: 100%;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dashboard-project-grid .dashboard-project-actions button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+/* Dashboard Mini Gallery Strip & Slide Pill */
+.dashboard-slide-badge {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+  color: #93c5fd !important;
+}
+
+.dashboard-gallery-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-gallery-thumb {
+  width: 54px;
+  height: 38px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #18181b;
+  flex-shrink: 0;
+}
+
+.dashboard-gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dashboard-gallery-more {
+  height: 38px;
+  padding: 0 0.55rem;
+  border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d4d4d8;
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .dashboard-project-image {
   flex: 0 0 110px;
   width: 110px;

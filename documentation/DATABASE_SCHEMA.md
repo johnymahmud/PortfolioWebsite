@@ -1,7 +1,7 @@
 # 🗄️ Database Schema & Storage Specification
 
 **Database Engine:** Supabase PostgreSQL  
-**Storage Engine:** Supabase Storage Bucket (`portfolio-assets`)  
+**Media & Storage Engines:** Cloudinary CDN (Primary Portfolio Images via signed `/api/v1/media/*`) + Supabase Storage Bucket (`portfolio-assets` for PDF CVs & legacy compatibility)  
 **Project Reference URL:** `https://uytqxpxbwzspxqffdgxv.supabase.co`  
 
 ---
@@ -21,6 +21,7 @@ Stores all portfolio work items across Fine Arts, ATL/BTL, Commercial, and Passi
 | `year` / `project_year` | `TEXT` | Optional | Creation Year (e.g. 2026) |
 | `client` / `client_name` | `TEXT` | Optional | Client or Organization Name |
 | `image_url` / `cover_image_url` | `TEXT` | Optional | Cover / Main Image URL |
+| `gallery_images` | `JSONB` / `TEXT[]` | Default: `'[]'` | Multi-image vertical gallery items `[{ url, caption, order }]` — normalized across legacy `TEXT[]` & `JSONB` via `normalizeGalleryImages()` (`scripts/supabase-projects-gallery.sql`) |
 | `behance_url` | `TEXT` | Optional | External Behance Project Link |
 | `video_url` | `TEXT` | Optional | External Video / Vimeo / YouTube Link |
 | `description` / `short_description` | `TEXT` | Optional | Short Teaser / Summary |
@@ -172,14 +173,14 @@ Stores dynamic Creative Territories (`Fine Arts`, `Professional Works`, `Passion
 
 ---
 
-## 📦 2. Storage Bucket Specification
+## 📦 2. Hybrid Media Storage & CDN Architecture
 
-- **Bucket Name:** `portfolio-assets` (`project-covers/`, `project-inline/`, `journal-covers/`, `journal-inline/`, `profile/`, `cv/`)
-- **Public Access:** `true` (Public URL generation enabled)
+- **Primary Image CDN (`Cloudinary` via Signed `/api/v1/media/*`):** All new portfolio images (`portfolio/project-covers`, `portfolio/project-gallery`, `portfolio/project-inline`, `portfolio/journal-covers`, `portfolio/journal-inline`, `portfolio/profile`) upload via admin-verified SHA-1 signed requests (`lib/cloudinary.js`), delivered via `f_auto,q_auto` responsive presets (`lib/media-url.js`).
+- **Document & Legacy Asset Bucket (`Supabase Storage: portfolio-assets`):** Stores custom CV PDFs (`cv/`), plus retains full backward-compatible reads and cleanup (`deletePortfolioAssets`) for pre-Cloudinary Supabase assets.
 - **Allowed Operations:** 
   - `SELECT`: Public access allowed.
-  - `INSERT / UPDATE / DELETE`: Restricted to authenticated admin sessions (`public.is_admin()`).
-- **Upload Constraints:** Max 5 MB raster/GIF validation with client-side WebP optimization (no Base64 fallback), PDF support for `cv/`, and automatic asset cleanup on record deletion.
+  - `INSERT / UPDATE / DELETE`: Restricted to authenticated admin sessions (`public.is_admin()` / `requireAdmin`).
+- **Upload Constraints:** Max 12 MB raster/GIF image upload (client WebP optimization up to `2200px`), Max 10 MB PDF for `cv/`, and multi-provider orphan asset cleanup on record deletion.
 
 ---
 

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import ProjectViewerModal from '@/components/portfolio/ProjectViewerModal';
 import { fetchProjects } from '@/lib/supabase/projects';
 import { useSiteProfile } from '@/components/context/SiteProfileContext';
+import { getOptimizedImageUrl, MEDIA_PRESETS } from '@/lib/media-url';
 
 const PAGE_SIZE = 24;
 
@@ -132,7 +133,12 @@ export default function TerritoryGallery({ workType, defaultCategories = [], emp
                         }}
                       >
                         {project.cover_image_url || project.image_url ? (
-                          <img src={project.cover_image_url || project.image_url} alt={project.title} loading="lazy" />
+                          <img
+                            src={getOptimizedImageUrl(project.cover_image_url || project.image_url, MEDIA_PRESETS.card)}
+                            alt={project.title}
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <div className="professional-project-image-placeholder">
                             {project.video_url ? 'Play Video' : 'View Project'}

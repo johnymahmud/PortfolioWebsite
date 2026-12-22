@@ -109,6 +109,39 @@
   white-space: pre-line;
 }
 
+.viewer-gallery-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  margin: 1.75rem 0 2.5rem;
+}
+
+.viewer-gallery-figure {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.viewer-gallery-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 86vh;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.viewer-gallery-caption {
+  padding: 0.85rem 1.2rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--meta-font-size, 13px);
+  line-height: 1.5;
+}
+
 .viewer-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

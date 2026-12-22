@@ -10,7 +10,7 @@
 
 - **Framework:** Next.js 16.2.12 (React 19.2.8) — Turbopack App Router
 - **Architecture:** Unified 3-Tier Model (Public Frontend, REST API Engine with PATCH, Protected Admin Studio) — Single-User Beta Baseline with Decoupled SaaS-Ready Foundation
-- **Active Git Branch:** `main` (`feat/profile-settings-cv-studio` merged & cleaned up)
+- **Active Git Branch:** `feat/cloudinary-media-cdn` (branched from `main` `613bb24`)
 - **Dev Server:** Active on `http://localhost:3000` (Fast compilation, Turbopack verified)
 - **Public Nav Cleanliness:** 100% Clean — `CMS Admin` link removed from all public visitor navigation headers.
 
@@ -49,6 +49,8 @@
 | `/api/v1/contact` | `GET`, `POST`, `PATCH`, `DELETE` | Visitor contact inquiries & Admin Inbox management | ✅ 200 OK |
 | `/api/v1/territories` | `GET`, `POST` | Dynamic Creative Territories & Categories listing/creation | ✅ 200 OK |
 | `/api/v1/territories/[id]`| `PATCH`, `DELETE` | Update/delete territories & categories | ✅ 200 OK |
+| `/api/v1/media/upload` | `POST` | Admin-only server-signed image upload to Cloudinary CDN (Max 12 MB) | ✅ 200 OK |
+| `/api/v1/media/delete` | `POST`, `DELETE` | Admin-only Cloudinary asset cleanup (`destroy`) by URL or `public_id` | ✅ 200 OK |
 
 ---
 
@@ -66,7 +68,7 @@
   8. `public.site_profile` — Dynamic Identity, Hero, Career/CV, Theme & Font presets
   9. `public.contact_messages` — Visitor contact inquiries & Admin Inbox
   10. `public.work_territories` — Dynamic Creative Territories & Categories taxonomy
-- **Storage Bucket:** Supabase Storage (`portfolio-assets`) — Public CDN reads, Admin-only writes; client-side WebP optimization (max 5 MB) + Quill inline uploader + orphan cleanup on delete
+- **Storage & Media CDN:** Hybrid Architecture — **Cloudinary CDN** (`portfolio/*` via signed `/api/v1/media/*` + `f_auto,q_auto` responsive transforms) for images, plus **Supabase Storage** (`portfolio-assets/cv/` + legacy asset cleanup) for PDF CVs and backward-compatible files.
 - **Security & Auth:** Supabase Auth (`johnymahmud@gmail.com` via `public.profiles.is_admin`) + Strict RLS (`scripts/supabase-security-rls.sql`) + Bearer JWT verification (`requireAdmin`) on admin APIs
 - **Realtime Channel:** Supabase Realtime WebSocket enabled on `admin_notifications`
 - **Environment Configuration:** Configured via `.env.local` with `.env.example` template tracked in Git.
@@ -82,3 +84,5 @@ The project has achieved **Architecture v3 + Security & Media Hardening**:
 4. **Visitor Engagement Engine:** Integrated 1-click Hearts/Likes, Honeypot-protected Guest Comments, and Social Share toolbars into both `ProjectViewerModal` and `JournalReaderModal`.
 5. **Admin Studio Upgrades:** Mounted `AdminNotificationBell` with live WebSocket unread badge counter, sticky 3-group Admin sidebar (`All Works` + quick-action `+ Add New Project`), URL `?tab=` persistence, Behance-style Two-Column Full-View Project Studio (`Esc` close + sticky Publish/Draft topbar), Portfolio Profile/CV Studio (`AccountSecuritySection` JSON Blueprint import/export), and dynamic Territories manager (`See My Work` preserved on public routes).
 6. **Zero-Hardcode Single Variable Font & Dynamic Color/Hover Token Engine:** Unified public typography under CMS-controlled Single Variable Font presets (`manrope-unified`, `plus-jakarta-unified`, `inter-unified`, `dm-sans-unified`, plus optional serif pair), eliminated tiny hardcoded `10px/11px` & `DM Mono` rules, added explicit Font Color Scopes (`--heading-color`, `--text`, `--body-color`, `--muted` + `#ffffff` shortcut), and routed all surfaces, borders, hover states, and buttons through live `site_profile.design_tokens` CSS variables.
+7. **Cloudinary Hybrid Media CDN Pipeline:** Decoupled image uploads (`uploadPortfolioImage` -> `/api/v1/media/upload` -> `res.cloudinary.com/portfolio/*`) and multi-provider orphan cleanup (`deletePortfolioAssets` -> Cloudinary + Supabase), paired with responsive `MEDIA_PRESETS` (`thumb` `w_320`, `card` `w_960`, `modal` `w_1800`, `hero` `w_1920` via `f_auto,q_auto`) while keeping PDF CVs safely in Supabase Storage.
+8. **Behance Multi-Image Project Stack & Visual Dashboard UX:** Added `ProjectGalleryUploader` (`＋ Add Images (Multi-Select)`, drag-and-drop, captions, reorder, larger `176×112` editor previews) + multi-file inline `RichTextEditor` upload + `normalizeGalleryImages()` hybrid (`TEXT[]` + `JSONB`) parser + vertical full-width gallery stack in `ProjectViewerModal`. Upgraded Admin `All Works` cards with click-to-open Studio navigation, `Preview` modal (`ProjectViewerModal` inside Admin), mini gallery thumbnail strip + slide count pill badges, and a `List ↔ Grid` visual card view toggle.

@@ -5,6 +5,7 @@ import ReactionButton from '@/components/engagement/ReactionButton';
 import ShareToolbar from '@/components/engagement/ShareToolbar';
 import CommentSection from '@/components/engagement/CommentSection';
 import { fetchJournalBySlug } from '@/lib/supabase/journals';
+import { getOptimizedImageUrl, optimizeHtmlMediaUrls, MEDIA_PRESETS } from '@/lib/media-url';
 
 export default function JournalReaderModal({ post, onClose }) {
   const [copied, setCopied] = useState(false);
@@ -132,7 +133,11 @@ export default function JournalReaderModal({ post, onClose }) {
 
           {coverImage && (
             <figure className="journal-reader-hero-media">
-              <img src={coverImage} alt={activePost.title} />
+              <img
+                src={getOptimizedImageUrl(coverImage, MEDIA_PRESETS.modal)}
+                alt={activePost.title}
+                decoding="async"
+              />
             </figure>
           )}
 
@@ -149,7 +154,7 @@ export default function JournalReaderModal({ post, onClose }) {
           ) : activePost.content ? (
             <div
               className="journal-reader-content"
-              dangerouslySetInnerHTML={{ __html: activePost.content }}
+              dangerouslySetInnerHTML={{ __html: optimizeHtmlMediaUrls(activePost.content, MEDIA_PRESETS.modal) }}
             />
           ) : (
             <div className="journal-reader-content">

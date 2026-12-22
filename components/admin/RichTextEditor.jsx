@@ -43,22 +43,26 @@ export default function RichTextEditor({
             const quill = this.quill;
             const input = document.createElement('input');
             input.setAttribute('type', 'file');
+            input.setAttribute('multiple', 'true');
             input.setAttribute('accept', 'image/jpeg,image/png,image/webp,image/gif');
 
             input.onchange = async () => {
-              const file = input.files?.[0];
-              if (!file) return;
+              const files = Array.from(input.files || []);
+              if (files.length === 0) return;
 
               setUploadError('');
               setUploadingImage(true);
               try {
-                const publicUrl = await uploadPortfolioImage(file, folderRef.current, {
-                  maxWidth: 1600,
-                  quality: 0.84,
-                });
-                const range = quill.getSelection(true) || { index: quill.getLength() };
-                quill.insertEmbed(range.index, 'image', publicUrl, 'user');
-                quill.setSelection(range.index + 1, 0);
+                let insertAt = (quill.getSelection(true) || { index: quill.getLength() }).index;
+                for (const file of files) {
+                  const publicUrl = await uploadPortfolioImage(file, folderRef.current, {
+                    maxWidth: 1600,
+                    quality: 0.86,
+                  });
+                  quill.insertEmbed(insertAt, 'image', publicUrl, 'user');
+                  insertAt += 1;
+                }
+                quill.setSelection(insertAt, 0);
               } catch (err) {
                 setUploadError(err.message || 'Inline image upload failed.');
               } finally {
@@ -85,7 +89,7 @@ export default function RichTextEditor({
       />
       {uploadingImage && (
         <small style={{ color: '#3b82f6', marginTop: '0.45rem', display: 'block' }}>
-          Optimizing and uploading inline image to Supabase Storage…
+          Optimizing and uploading image(s) to Cloudinary CDN…
         </small>
       )}
       {uploadError && (

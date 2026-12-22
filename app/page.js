@@ -5,6 +5,7 @@ import Link from 'next/link';
 import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { useSiteProfile } from '@/components/context/SiteProfileContext';
+import { getOptimizedImageUrl, MEDIA_PRESETS } from '@/lib/media-url';
 
 export default function HomePage() {
   const { profile } = useSiteProfile();
@@ -57,7 +58,10 @@ export default function HomePage() {
     }
   };
 
-  const heroBannerUrl = profile?.hero_banner_url || '/assets/images/johnymahmud.jpg';
+  const heroBannerUrl = getOptimizedImageUrl(
+    profile?.hero_banner_url || '/assets/images/johnymahmud.jpg',
+    MEDIA_PRESETS.hero
+  );
   const heroBgStyle = {
     backgroundImage: `url('${heroBannerUrl}')`,
   };

@@ -6,6 +6,7 @@ import SiteFooter from '@/components/layout/SiteFooter';
 import JournalReaderModal from '@/components/journal/JournalReaderModal';
 import { fetchJournals } from '@/lib/supabase/journals';
 import { useSiteProfile } from '@/components/context/SiteProfileContext';
+import { getOptimizedImageUrl, MEDIA_PRESETS } from '@/lib/media-url';
 
 const CATEGORIES = [
   'All Entries',
@@ -129,7 +130,12 @@ export default function JournalPage() {
                     {/* ALWAYS DISPLAY COVER PHOTO MEDIA CONTAINER */}
                     <div className="journal-card-media">
                       {coverPhoto ? (
-                        <img src={coverPhoto} alt={post.title} loading="lazy" />
+                        <img
+                          src={getOptimizedImageUrl(coverPhoto, MEDIA_PRESETS.card)}
+                          alt={post.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
                       ) : (
                         <div className="journal-card-placeholder">
                           <span>{(post.category || 'ESSAY').toUpperCase()}</span>
