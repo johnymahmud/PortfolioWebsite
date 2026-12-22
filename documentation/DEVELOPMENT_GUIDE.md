@@ -1,7 +1,7 @@
 # 🛠️ Development & Environment Setup Guide
 
-**Project Directory:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / `f:\Vibecoding\...`)  
-**Current Active Branch:** `feat/profile-settings-cv-studio`  
+**Project Directory:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite`)  
+**Current Active Branch:** `main`  
 
 ---
 

@@ -1,7 +1,7 @@
 # SHAH MAHMUD Portfolio CMS v2
 
 > Version: 3.0 (Implemented Next.js 16 + Supabase CMS)
-> Status: Active Development (`feat/profile-settings-cv-studio`)
+> Status: Active Single-User Beta (`main`) → Future Commercial Multi-Tenant SaaS Expansion
 > Project Type: Decoupled Multi-Modular Portfolio CMS & Creative Studio
 > Owner: Shah Mahmud
 > Creative Director & Lead System Architecture: Shah Mahmud + Antigravity
@@ -94,17 +94,21 @@ The goal is to make them trust my creative thinking.
 # 4. Future Implementation & Production Deployment Blueprint
 
 ## 🛡️ Security & Anti-Bot Hardening (ভবিষ্যৎ নিরাপত্তা কনফিগারেশন)
-- [ ] **Cloudflare Turnstile Setup:** Production Keys (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` এবং `TURNSTILE_SECRET_KEY`) এনভায়রনমেন্ট ভ্যারিয়েবলে যুক্ত করে গেস্ট কমেন্ট ফর্মে লাইভ এনফোর্স করা।
+- [ ] **Cloudflare Turnstile Setup:** Production Keys (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` এবং `TURNSTILE_SECRET_KEY`) এনভায়রনমেন্ট ভ্যারিয়েবলে যুক্ত করে গেস্ট কমেন্ট ও কন্টাক্ট ফর্মে লাইভ এনফোর্স করা।
 - [ ] **Honeypot Trap & IP-Hash Rate-Limiting:** স্বয়ংক্রিয় স্প্যাম বটের বিরুদ্ধে লাইভ প্রোডাকশনে স্ট্রেস-টেস্টিং ও ২৪ ঘণ্টার রিয়্যাকশন থ্রোটলিং পরীক্ষা।
-- [ ] **Database RLS Hardening:** সুপাবেজের প্রতিটি টেবিলের জন্য কঠোর Row Level Security (RLS) পলিসি অডিট ও ভেরিফিকেশন।
+- [x] **Database RLS Hardening:** সুপাবেজের প্রতিটি টেবিলের জন্য কঠোর Row Level Security (RLS) পলিসি অডিট ও ভেরিফিকেশন (`scripts/supabase-security-rls.sql` ও `scripts/supabase-profile-cv-setup.sql`)।
 
 ## 🚀 Production Hosting & Infrastructure (ক্লাউড ও ডেপ্লয়মেন্ট আর্কিটেকচার)
 - [ ] **Hosting Platform:** **Vercel Production Environment** (Next.js App Router-এর অপটিমাইজড পারফরম্যান্স, অটোমেটিক গিটহাব সিআই/সিডি এবং গ্লোবাল এজ নেটওয়ার্ক)।
-- [ ] **Database & Storage:** **Supabase Cloud (EU/Frankfurt বা SG/Singapore Region)** — অটোমেটিক ব্যাকআপ, হাই অ্যাভেইল্যাবিলিটি ও মিডিয়া অ্যাসেট ক্যাশিং।
+- [ ] **Database & Media Storage:** **Supabase Cloud** (PostgreSQL + Auth + Realtime + PDF Storage) ও **Cloudinary CDN Adapter** (ছবি অপটিমাইজেশন ও ফাস্ট ডেলিভারি)।
 - [ ] **Domain & DNS Management:** **Cloudflare DNS & Proxy** — কাস্টম ডোমেইন কানেকশন, অটোমেটিক SSL/TLS এনক্রিপশন ও ডিডস (DDoS) প্রটেকশন।
-- [ ] **Secrets & Environment Governance:** প্রোডাকশনে সুপাবেজ Anon Key নিরাপদে রাখা, Service Role Secret শুধু ব্যাকএন্ডে রাখা এবং কোনো সংবেদনশীল কি যাতে ফ্রন্টএন্ডে এক্সপোজ না হয় তা কঠোরভাবে নিশ্চিত করা।
+- [ ] **Secrets & Environment Governance:** প্রোডাকশনে সুপাবেজ Anon Key নিরাপদে রাখা, Service Role / Cloudinary API Secret শুধু ব্যাকএন্ডে রাখা এবং কোনো সংবেদনশীল কি যাতে ফ্রন্টএন্ডে এক্সপোজ না হয় তা কঠোরভাবে নিশ্চিত করা।
 
 ## 🔐 Admin Authentication & Governance (অ্যাডমিন নিরাপত্তা ও নোটিফিকেশন)
-- [ ] **Admin Route Guard:** `/admin` ড্যাশবোর্ডে প্রবেশের জন্য সুপাবেজ Auth-ভিত্তিক সিকিউর লগইন সিস্টেম বা সেশন গার্ড স্থাপন।
+- [x] **Admin Route Guard:** `/admin` ড্যাশবোর্ডে প্রবেশের জন্য সুপাবেজ Auth-ভিত্তিক সিকিউর লগইন সিস্টেম ও সেশন গার্ড (`requireAdmin` + `profiles.is_admin`) স্থাপন।
 - [ ] **Live Notification Dispatch:** কমেন্ট, রিয়্যাকশন ও শেয়ারের রিয়েলটাইম ড্যাশবোর্ড অ্যালার্টের পাশাপাশি অ্যাডমিনের জন্য ইমেইল নোটিফিকেশন সিস্টেম ইন্টিগ্রেশন (Resend API / Supabase Database Webhooks)।
+
+## 🌐 Future Commercial Multi-Tenant SaaS Expansion (Behance-Like Creator Platform)
+- [ ] **Single-User Beta Validation First:** প্রথমে একক ক্রিয়েটর পোর্টফোলিও হিসেবে লাইভ বেটা চালিয়ে পারফরম্যান্স, CMS ওয়ার্কফ্লো ও ইউজার এক্সপেরিয়েন্স যাচাই।
+- [ ] **Multi-Tenant Data Isolation:** পরবর্তীতে বাণিজ্যিক SaaS-এ রূপান্তরের জন্য প্রতিটি প্রজেক্ট, জার্নাল, প্রোফাইল ও ট্যাক্সোনমি টেবিলে `owner_id` / `tenant_id`, ইউনিক `username` রাউটিং (`/[username]`), পাবলিক Discover ফিড, মিডিয়া কোটা ও সাবস্ক্রিপশন বিলিং যুক্ত করা।
 

@@ -2,7 +2,7 @@
 
 **Target Agent:** Antigravity / Gemini / AI Pair Programmers  
 **Scope:** `PortfolioWebsite` (Cross-PC Workspace: `d:\Personal\PortfolioWebsite` / branch-based multi-module architecture)  
-**Active Feature Branch:** `feat/profile-settings-cv-studio` (merge target: `main`)  
+**Active Mainline Branch:** `main` (create dedicated `feat/*` branch with user permission for new features)  
 
 ---
 

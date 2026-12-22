@@ -3,7 +3,7 @@
 **Project Title:** Shah Mahmud Portfolio Website & Creative Platform  
 **Owner:** Shah Mahmud (Multidisciplinary Visual Artist, Art Director & Creative Strategist)  
 **Repository:** `PortfolioWebsite`  
-**Current Active Branch:** `feat/profile-settings-cv-studio` (syncing cleanly to `main`)  
+**Current Active Branch:** `main` (Single-User Beta Baseline → Future Phase 7 Multi-Tenant SaaS)  
 
 ---
 
@@ -58,4 +58,11 @@ The primary objective of this project is to build an international-grade, visual
 - **Theme Architecture:** Dynamic CMS-controlled themes (`editorial-dark`, `warm-obsidian`, `gallery-light`) plus live JSONB `design_tokens` customization across all public pages, while keeping `/admin` in dedicated high-contrast dark mode and `/cv` print paper crisp white.
 - **Typography Architecture:** Single Variable Font per theme (`Manrope Unified` default) achieving clear editorial hierarchy purely via variable font weights and CMS-controlled font scales.
 - **User Experience (UX):** Instant route transitions, sticky studio controls, URL-synced `?tab=` navigation, and responsive adaptation from mobile to widescreen monitors.
-- **Security & Privacy:** Strict RLS (`public.is_admin()`), Bearer JWT enforcement, zero raw IPs stored, and WebP-optimized asset uploads in `portfolio-assets`.
+- **Security & Privacy:** Strict RLS (`public.is_admin()`), Bearer JWT enforcement, zero raw IPs stored, and WebP-optimized asset uploads.
+
+---
+
+## 🚀 5. Single-User Beta Strategy → Future Commercial Multi-Tenant SaaS Architecture
+
+- **Current Phase (Single-User Beta & Personal Production):** Operated exclusively by one creator/admin (`public.profiles.is_admin`) with zero multi-tenant complexity overhead, while keeping all UI, themes, typography, territories, and CV data 100% decoupled via `site_profile` + `work_territories` + JSON Blueprint export/import.
+- **Future Phase 7 (Behance-Style Multi-User Commercial SaaS):** Once Beta is battle-tested in production, the decoupled baseline evolves cleanly into a multi-creator platform by introducing `owner_id` / `tenant_id` columns & ownership RLS (`owner_id = auth.uid()`), dynamic creator handles (`/[username]`), a global **Discover / Explore Feed**, per-creator Cloudinary/Storage folders (`/{user_id}/...`), and subscription tier gating.
